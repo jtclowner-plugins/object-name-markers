@@ -8,7 +8,6 @@ import java.awt.Polygon;
 import java.awt.Shape;
 import java.awt.Stroke;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import javax.inject.Inject;
@@ -88,27 +87,31 @@ class ObjectNameMarkerOverlay extends Overlay
             Set<String> identifiers = plugin.getObjectIdentifiers(object);
             boolean renderedSomething = false;
 
-            if (!Collections.disjoint(plugin.getHullObjectNames(), identifiers))
+            Integer preset = ObjectNameMarkerParser.findPreset(plugin.getHullMarkers(), identifiers);
+            if (preset != null)
             {
-                renderHull(graphics, object, stroke);
+                renderHull(graphics, object, stroke, getStyle(preset));
                 renderedSomething = true;
             }
 
-            if (!Collections.disjoint(plugin.getOutlineObjectNames(), identifiers))
+            preset = ObjectNameMarkerParser.findPreset(plugin.getOutlineMarkers(), identifiers);
+            if (preset != null)
             {
-                renderModelOutline(object);
+                renderModelOutline(object, getStyle(preset).getBorderColor());
                 renderedSomething = true;
             }
 
-            if (!Collections.disjoint(plugin.getTileObjectNames(), identifiers))
+            preset = ObjectNameMarkerParser.findPreset(plugin.getTileMarkers(), identifiers);
+            if (preset != null)
             {
-                renderTiles(graphics, object, stroke);
+                renderTiles(graphics, object, stroke, getStyle(preset));
                 renderedSomething = true;
             }
 
-            if (!Collections.disjoint(plugin.getClickboxObjectNames(), identifiers))
+            preset = ObjectNameMarkerParser.findPreset(plugin.getClickboxMarkers(), identifiers);
+            if (preset != null)
             {
-                renderClickbox(graphics, object, stroke);
+                renderClickbox(graphics, object, stroke, getStyle(preset));
                 renderedSomething = true;
             }
 
@@ -121,33 +124,38 @@ class ObjectNameMarkerOverlay extends Overlay
         return null;
     }
 
-    private void renderModelOutline(TileObject object)
+    private ObjectNameMarkerStyle getStyle(int preset)
+    {
+        return ObjectNameMarkerStyle.fromPreset(config, preset);
+    }
+
+    private void renderModelOutline(TileObject object, Color outlineColor)
     {
         if (object instanceof GameObject)
         {
-            modelOutlineRenderer.drawOutline((GameObject) object, OUTLINE_WIDTH, config.outlineColor(), OUTLINE_FEATHER);
+            modelOutlineRenderer.drawOutline((GameObject) object, OUTLINE_WIDTH, outlineColor, OUTLINE_FEATHER);
             return;
         }
 
         if (object instanceof WallObject)
         {
-            modelOutlineRenderer.drawOutline((WallObject) object, OUTLINE_WIDTH, config.outlineColor(), OUTLINE_FEATHER);
+            modelOutlineRenderer.drawOutline((WallObject) object, OUTLINE_WIDTH, outlineColor, OUTLINE_FEATHER);
             return;
         }
 
         if (object instanceof DecorativeObject)
         {
-            modelOutlineRenderer.drawOutline((DecorativeObject) object, OUTLINE_WIDTH, config.outlineColor(), OUTLINE_FEATHER);
+            modelOutlineRenderer.drawOutline((DecorativeObject) object, OUTLINE_WIDTH, outlineColor, OUTLINE_FEATHER);
             return;
         }
 
         if (object instanceof GroundObject)
         {
-            modelOutlineRenderer.drawOutline((GroundObject) object, OUTLINE_WIDTH, config.outlineColor(), OUTLINE_FEATHER);
+            modelOutlineRenderer.drawOutline((GroundObject) object, OUTLINE_WIDTH, outlineColor, OUTLINE_FEATHER);
         }
     }
 
-    private void renderClickbox(Graphics2D graphics, TileObject object, Stroke stroke)
+    private void renderClickbox(Graphics2D graphics, TileObject object, Stroke stroke, ObjectNameMarkerStyle style)
     {
         Shape clickbox = object.getClickbox();
 
@@ -156,10 +164,10 @@ class ObjectNameMarkerOverlay extends Overlay
             return;
         }
 
-        OverlayUtil.renderPolygon(graphics, clickbox, config.clickboxColor(), config.clickboxColor(), stroke);
+        OverlayUtil.renderPolygon(graphics, clickbox, style.getBorderColor(), style.getFillColor(), stroke);
     }
 
-    private void renderHull(Graphics2D graphics, TileObject object, Stroke stroke)
+    private void renderHull(Graphics2D graphics, TileObject object, Stroke stroke, ObjectNameMarkerStyle style)
     {
         Shape hull = getConvexHull(object);
 
@@ -168,7 +176,7 @@ class ObjectNameMarkerOverlay extends Overlay
             return;
         }
 
-        OverlayUtil.renderPolygon(graphics, hull, config.hullColor(), config.hullColor(), stroke);
+        OverlayUtil.renderPolygon(graphics, hull, style.getBorderColor(), style.getFillColor(), stroke);
     }
 
     private Shape getConvexHull(TileObject object)
@@ -196,18 +204,18 @@ class ObjectNameMarkerOverlay extends Overlay
         return null;
     }
 
-    private void renderTiles(Graphics2D graphics, TileObject object, Stroke stroke)
+    private void renderTiles(Graphics2D graphics, TileObject object, Stroke stroke, ObjectNameMarkerStyle style)
     {
         if (object instanceof GameObject)
         {
-            renderGameObjectTiles(graphics, (GameObject) object, stroke);
+            renderGameObjectTiles(graphics, (GameObject) object, stroke, style);
             return;
         }
 
-        renderSingleTileObjectTiles(graphics, object, stroke);
+        renderSingleTileObjectTiles(graphics, object, stroke, style);
     }
 
-    private void renderGameObjectTiles(Graphics2D graphics, GameObject object, Stroke stroke)
+    private void renderGameObjectTiles(Graphics2D graphics, GameObject object, Stroke stroke, ObjectNameMarkerStyle style)
     {
         WorldPoint base = WorldPoint.fromScene(
                 client,
@@ -230,11 +238,12 @@ class ObjectNameMarkerOverlay extends Overlay
                 object.sizeX(),
                 object.sizeY(),
                 object.getPlane(),
-                stroke
+                stroke,
+                style
         );
     }
 
-    private void renderSingleTileObjectTiles(Graphics2D graphics, TileObject object, Stroke stroke)
+    private void renderSingleTileObjectTiles(Graphics2D graphics, TileObject object, Stroke stroke, ObjectNameMarkerStyle style)
     {
         WorldPoint base = object.getWorldLocation();
 
@@ -247,7 +256,8 @@ class ObjectNameMarkerOverlay extends Overlay
                 1,
                 1,
                 base.getPlane(),
-                stroke
+                stroke,
+                style
         );
     }
 
@@ -260,7 +270,8 @@ class ObjectNameMarkerOverlay extends Overlay
             int objectWidth,
             int objectHeight,
             int plane,
-            Stroke stroke
+            Stroke stroke,
+            ObjectNameMarkerStyle style
     )
     {
         CoreRect core = getCoreRect(minX, minY, maxX, maxY);
@@ -289,17 +300,17 @@ class ObjectNameMarkerOverlay extends Overlay
                 Color fillColor;
                 if (canFade)
                 {
-                    fillColor = getTileFillColor(distanceFromCore, maxDistance);
+                    fillColor = getTileFillColor(style.getFillColor(), distanceFromCore, maxDistance);
                 }
                 else
                 {
-                    fillColor = config.tileFillColor();
+                    fillColor = style.getFillColor();
                 }
 
                 OverlayUtil.renderPolygon(
                         graphics,
                         tilePoly,
-                        config.tileBorderColor(),
+                        style.getBorderColor(),
                         fillColor,
                         stroke
                 );
@@ -307,10 +318,8 @@ class ObjectNameMarkerOverlay extends Overlay
         }
     }
 
-    private Color getTileFillColor(int distanceFromCore, int maxDistance)
+    private Color getTileFillColor(Color base, int distanceFromCore, int maxDistance)
     {
-        Color base = config.tileFillColor();
-
         if (!config.fadeTileOpacity() || maxDistance <= 0 || distanceFromCore <= 0)
         {
             return base;

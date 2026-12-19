@@ -9,6 +9,7 @@ import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import net.runelite.api.Constants;
 import net.runelite.api.Client;
 import net.runelite.api.DecorativeObject;
 import net.runelite.api.GameObject;
@@ -16,10 +17,13 @@ import net.runelite.api.GameState;
 import net.runelite.api.GroundObject;
 import net.runelite.api.ObjectComposition;
 import net.runelite.api.Player;
+import net.runelite.api.Perspective;
 import net.runelite.api.Scene;
 import net.runelite.api.Tile;
 import net.runelite.api.TileObject;
 import net.runelite.api.WallObject;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
@@ -47,7 +51,8 @@ import static org.mockito.Mockito.when;
 public class ObjectNameMarkerTest
 {
     private static final WorldPoint PLAYER_LOCATION = new WorldPoint(3200, 3200, 0);
-    private static final Color CLICKBOX_COLOR = new Color(40, 80, 120, 128);
+    private static final Color DEFAULT_FILL_COLOR = new Color(40, 80, 120, 128);
+    private static final Color DEFAULT_BORDER_COLOR = Color.MAGENTA;
 
     @Mock
     private Client client;
@@ -90,7 +95,8 @@ public class ObjectNameMarkerTest
         scene = mock(Scene.class);
         when(client.getScene()).thenReturn(scene);
         when(scene.getTiles()).thenReturn(new Tile[0][][]);
-        when(config.clickboxColor()).thenReturn(CLICKBOX_COLOR);
+        when(config.preset1FillColor()).thenReturn(DEFAULT_FILL_COLOR);
+        when(config.preset1BorderColor()).thenReturn(DEFAULT_BORDER_COLOR);
         when(config.borderThickness()).thenReturn(4);
         doAnswer(invocation ->
         {
@@ -126,7 +132,7 @@ public class ObjectNameMarkerTest
         assertTrue(plugin.getObjects().containsAll(Arrays.asList(game, wall, decoration, ground)));
         plugin.shutDown();
         assertTrue(plugin.getObjects().isEmpty());
-        assertTrue(plugin.getClickboxObjectNames().isEmpty());
+        assertTrue(plugin.getClickboxMarkers().isEmpty());
     }
 
     @Test
@@ -154,7 +160,7 @@ public class ObjectNameMarkerTest
         assertTrue(plugin.getObjects().isEmpty());
         configureClickboxes("");
         assertTrue(plugin.getObjects().isEmpty());
-        assertTrue(plugin.getClickboxObjectNames().isEmpty());
+        assertTrue(plugin.getClickboxMarkers().isEmpty());
     }
 
     @Test
@@ -173,9 +179,9 @@ public class ObjectNameMarkerTest
 
             BufferedImage image = render();
 
-            assertEquals(CLICKBOX_COLOR.getRGB(), image.getRGB(15, 15));
+            assertEquals(DEFAULT_FILL_COLOR.getRGB(), image.getRGB(15, 15));
             assertEquals("Clickbox holes must stay clear", 0, image.getRGB(25, 25));
-            assertEquals("Configured border extends outside the shape", CLICKBOX_COLOR.getRGB(), image.getRGB(8, 15));
+            assertEquals("Configured border extends outside the shape", DEFAULT_BORDER_COLOR.getRGB(), image.getRGB(8, 15));
             assertEquals(0, image.getRGB(5, 5));
         }
     }
@@ -188,7 +194,7 @@ public class ObjectNameMarkerTest
         plugin.getObjects().add(booth);
         assertEquals(0, render().getRGB(15, 15));
 
-        plugin.getClickboxObjectNames().clear();
+        plugin.getClickboxMarkers().clear();
         when(booth.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
         assertEquals(0, render().getRGB(15, 15));
     }
@@ -208,7 +214,7 @@ public class ObjectNameMarkerTest
         GameObject farther = object(GameObject.class, 3, "Bank booth", 2);
         when(nearest.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
         plugin.getObjects().addAll(Arrays.asList(nearest, farther));
-        assertEquals(CLICKBOX_COLOR.getRGB(), render().getRGB(15, 15));
+        assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
         verify(nearest).getClickbox();
         verify(farther, never()).getClickbox();
     }
@@ -229,7 +235,7 @@ public class ObjectNameMarkerTest
 
         for (String key : Arrays.asList("hullObjectNames", "outlineObjectNames", "clickboxObjectNames", "tileObjectNames"))
         {
-            configure(key, "1, 2\n3, 4 # unnamed objects");
+            configure(key, "1:1, 2:2\n3:3, 4:4 # unnamed objects");
             assertEquals(new HashSet<>(Arrays.asList(game, wall, decoration, ground)), plugin.getObjects());
         }
     }
@@ -251,7 +257,7 @@ public class ObjectNameMarkerTest
         }
 
         assertEquals(new HashSet<>(Arrays.asList(unnamed, named)), plugin.getObjects());
-        assertEquals(CLICKBOX_COLOR.getRGB(), render().getRGB(15, 15));
+        assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
     }
 
     @Test
@@ -272,7 +278,7 @@ public class ObjectNameMarkerTest
             spawned.setGameObject(object);
             plugin.onGameObjectSpawned(spawned);
             assertEquals(Collections.singleton(object), plugin.getObjects());
-            assertEquals(CLICKBOX_COLOR.getRGB(), render().getRGB(15, 15));
+            assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
         }
 
         when(transformed.getId()).thenReturn(102);
@@ -297,22 +303,173 @@ public class ObjectNameMarkerTest
         spawned.setGameObject(object);
         plugin.onGameObjectSpawned(spawned);
         assertEquals(Collections.singleton(object), plugin.getObjects());
-        assertEquals(CLICKBOX_COLOR.getRGB(), render().getRGB(15, 15));
+        assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
     }
 
     @Test
-    public void idsSelectHullAndOutlineRendering()
+    public void unsuffixedEntriesUsePresetOneForHullClickboxAndModelOutline()
     {
         GameObject object = object(GameObject.class, 123, null, 0);
         when(object.getConvexHull()).thenReturn(new Rectangle(10, 10, 30, 30));
-        configure("hullObjectNames", "123");
-        plugin.getObjects().add(object);
-        assertEquals(config.hullColor().getRGB(), render().getRGB(15, 15));
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        for (String key : Arrays.asList("hullObjectNames", "clickboxObjectNames"))
+        {
+            configure(key, "123");
+            plugin.getObjects().add(object);
+            BufferedImage image = render();
+            assertEquals(DEFAULT_FILL_COLOR.getRGB(), image.getRGB(15, 15));
+            assertEquals(DEFAULT_BORDER_COLOR.getRGB(), image.getRGB(8, 15));
+        }
 
         configure("outlineObjectNames", "123");
         plugin.getObjects().add(object);
         render();
-        verify(modelOutlineRenderer).drawOutline(object, 2, config.outlineColor(), 0);
+        verify(modelOutlineRenderer).drawOutline(object, 2, config.preset1BorderColor(), 0);
+    }
+
+    @Test
+    public void presetsProvideSeparateFillAndBorderColoursForHullsAndClickboxes()
+    {
+        GameObject byName = object(GameObject.class, 100, "Bank booth", 0);
+        GameObject byId = object(GameObject.class, 1234, "Tree", 0);
+        Rectangle firstShape = new Rectangle(10, 10, 30, 30);
+        Rectangle secondShape = new Rectangle(60, 10, 30, 30);
+        when(byName.getConvexHull()).thenReturn(firstShape);
+        when(byName.getClickbox()).thenReturn(firstShape);
+        when(byId.getConvexHull()).thenReturn(secondShape);
+        when(byId.getClickbox()).thenReturn(secondShape);
+        Color redFill = new Color(255, 0, 0, 50);
+        Color pinkFill = new Color(255, 0, 255, 50);
+        when(config.preset1FillColor()).thenReturn(redFill);
+        when(config.preset1BorderColor()).thenReturn(Color.GREEN);
+        when(config.preset2FillColor()).thenReturn(pinkFill);
+        when(config.preset2BorderColor()).thenReturn(Color.BLUE);
+
+        for (String key : Arrays.asList("hullObjectNames", "clickboxObjectNames"))
+        {
+            configure(key, "Bank booth:1, 1234:2");
+            plugin.getObjects().addAll(Arrays.asList(byName, byId));
+            BufferedImage image = render();
+
+            assertEquals(redFill.getRGB(), image.getRGB(15, 15));
+            assertEquals(Color.GREEN.getRGB(), image.getRGB(8, 15));
+            assertEquals(pinkFill.getRGB(), image.getRGB(65, 15));
+            assertEquals(Color.BLUE.getRGB(), image.getRGB(58, 15));
+        }
+    }
+
+    @Test
+    public void presetOutlinesUseTheirBorderSwatch()
+    {
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
+        when(config.preset2BorderColor()).thenReturn(Color.PINK);
+        configure("outlineObjectNames", "123:2");
+        plugin.getObjects().add(object);
+        render();
+        verify(modelOutlineRenderer).drawOutline(object, 2, Color.PINK, 0);
+    }
+
+    @Test
+    public void unavailableAndUnsuffixedEntriesUsePresetOne()
+    {
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+
+        for (String suffix : Arrays.asList("4", "0", "-1", "999999999999999999999"))
+        {
+            configureClickboxes("Bank booth:" + suffix);
+            plugin.getObjects().add(object);
+            assertEquals(config.preset1FillColor().getRGB(), render().getRGB(15, 15));
+        }
+
+        configureClickboxes("Bank booth");
+        plugin.getObjects().add(object);
+        assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
+    }
+
+    @Test
+    public void presetThreeDefaultsToBlueAndSwatchChangesApplyImmediately()
+    {
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        configureClickboxes("123:3");
+        plugin.getObjects().add(object);
+        assertEquals(new Color(0, 0, 255, 50).getRGB(), render().getRGB(15, 15));
+
+        when(config.preset3FillColor()).thenReturn(Color.ORANGE);
+        when(config.preset3BorderColor()).thenReturn(Color.PINK);
+        BufferedImage image = render();
+        assertEquals(Color.ORANGE.getRGB(), image.getRGB(15, 15));
+        assertEquals(Color.PINK.getRGB(), image.getRGB(8, 15));
+    }
+
+    @Test
+    public void changingMarkingPresetKeepsExistingAssignmentsAndUnsuffixedEntriesOnPresetOne()
+    {
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        when(config.markingPreset()).thenReturn(ObjectNameMarkerPreset.THREE);
+
+        configureClickboxes("123:2");
+        plugin.getObjects().add(object);
+        assertEquals(config.preset2FillColor().getRGB(), render().getRGB(15, 15));
+
+        configureClickboxes("123");
+        plugin.getObjects().add(object);
+        assertEquals(config.preset1FillColor().getRGB(), render().getRGB(15, 15));
+    }
+
+    @Test
+    public void tilesUsePresetOneForUnsuffixedEntriesOrTheirExplicitPreset()
+    {
+        WorldView worldView = mock(WorldView.class);
+        when(worldView.getId()).thenReturn(WorldView.TOPLEVEL);
+        when(worldView.isTopLevel()).thenReturn(true);
+        when(worldView.getBaseX()).thenReturn(3190);
+        when(worldView.getBaseY()).thenReturn(3190);
+        when(worldView.getSizeX()).thenReturn(Constants.SCENE_SIZE);
+        when(worldView.getSizeY()).thenReturn(Constants.SCENE_SIZE);
+        when(worldView.getScene()).thenReturn(scene);
+        when(scene.getExtendedTileSettings()).thenReturn(new byte[4][256][256]);
+        when(client.findWorldViewFromWorldPoint(any(WorldPoint.class))).thenReturn(worldView);
+        when(client.getTopLevelWorldView()).thenReturn(worldView);
+        when(client.getWorldView(WorldView.TOPLEVEL)).thenReturn(worldView);
+        when(client.getCameraX()).thenReturn(1344);
+        when(client.getCameraY()).thenReturn(1000);
+        when(client.getCameraZ()).thenReturn(-200);
+        when(client.getCameraPitch()).thenReturn(256);
+        when(client.getViewportWidth()).thenReturn(150);
+        when(client.getViewportHeight()).thenReturn(150);
+        when(client.getScale()).thenReturn(128);
+        WallObject object = object(WallObject.class, 123, "Door", 0);
+        when(config.preset2FillColor()).thenReturn(new Color(255, 0, 255, 50));
+        when(config.preset2BorderColor()).thenReturn(Color.BLUE);
+        java.awt.Polygon polygon = Perspective.getCanvasTilePoly(client, LocalPoint.fromWorld(client, PLAYER_LOCATION));
+        assertTrue(polygon != null && polygon.getBounds().width > 0 && polygon.getBounds().height > 0);
+        Rectangle bounds = polygon.getBounds();
+        int centerX = (int) bounds.getCenterX();
+        int centerY = (int) bounds.getCenterY();
+
+        for (String marker : Arrays.asList("123", "123:2"))
+        {
+            boolean usesPreset = marker.contains(":");
+            Color fillColor = usesPreset ? config.preset2FillColor() : DEFAULT_FILL_COLOR;
+            Color borderColor = usesPreset ? config.preset2BorderColor() : DEFAULT_BORDER_COLOR;
+            configure("tileObjectNames", marker);
+            plugin.getObjects().add(object);
+            BufferedImage image = render();
+            assertEquals(fillColor.getRGB(), image.getRGB(centerX, centerY));
+
+            boolean hasBorder = false;
+            for (int x = Math.max(0, bounds.x - 2); x < Math.min(image.getWidth(), bounds.x + bounds.width + 3); x++)
+            {
+                for (int y = Math.max(0, bounds.y - 2); y < Math.min(image.getHeight(), bounds.y + bounds.height + 3); y++)
+                {
+                    hasBorder |= image.getRGB(x, y) == borderColor.getRGB();
+                }
+            }
+            assertTrue("Tiles must use the selected border swatch", hasBorder);
+        }
     }
 
     private void configureClickboxes(String names)
@@ -346,7 +503,7 @@ public class ObjectNameMarkerTest
 
     private BufferedImage render()
     {
-        BufferedImage image = new BufferedImage(50, 50, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage image = new BufferedImage(150, 150, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         try
         {

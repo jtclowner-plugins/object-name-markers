@@ -5,16 +5,42 @@ import net.runelite.client.config.Alpha;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 
 @ConfigGroup("objectnamemarker")
 public interface ObjectNameMarkerConfig extends Config
 {
+	@ConfigSection(
+			name = "Highlights",
+			description = "Choose objects to highlight by name or ID.",
+			position = 1,
+			closedByDefault = false
+	)
+	String HIGHLIGHTS_SECTION = "highlights";
+
+	@ConfigSection(
+			name = "Presets",
+			description = "Choose the preset for menu marking and edit the three fill and border colour pairs.",
+			position = 0,
+			closedByDefault = false
+	)
+	String PRESETS_SECTION = "presets";
+
+	@ConfigSection(
+			name = "Misc",
+			description = "Border width, object tile fading, rendering limits and marking menus.",
+			position = 2,
+			closedByDefault = false
+	)
+	String MISC_SECTION = "misc";
+
 	@ConfigItem(
 			keyName = "hullObjectNames",
 			name = "Object hull highlight",
-			description = "Object names or IDs to render as filled convex hulls. Mix names and IDs separated by commas or new lines; supports # comments.",
-			position = 0
+			description = "Highlight object hulls by name or ID.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			position = 3,
+			section = HIGHLIGHTS_SECTION
 	)
 	default String hullObjectNames()
 	{
@@ -24,8 +50,9 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "outlineObjectNames",
 			name = "Object outline highlight",
-			description = "Object names or IDs to render with model outlines. Mix names and IDs separated by commas or new lines; supports # comments.",
-			position = 1
+			description = "Draw model outlines around objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			position = 0,
+			section = HIGHLIGHTS_SECTION
 	)
 	default String outlineObjectNames()
 	{
@@ -35,8 +62,9 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "clickboxObjectNames",
 			name = "Object clickbox highlight",
-			description = "Object names or IDs to highlight their clickable areas. Mix names and IDs separated by commas or new lines; supports # comments.",
-			position = 2
+			description = "Highlight the clickable areas of objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			position = 2,
+			section = HIGHLIGHTS_SECTION
 	)
 	default String clickboxObjectNames()
 	{
@@ -46,80 +74,112 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "tileObjectNames",
 			name = "Object tile highlight",
-			description = "Object names or IDs to render tile highlights for. Mix names and IDs separated by commas or new lines; supports # comments.",
-			position = 3
+			description = "Highlight tiles occupied by objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			position = 1,
+			section = HIGHLIGHTS_SECTION
 	)
 	default String tileObjectNames()
 	{
 		return "";
 	}
 
+	@ConfigItem(
+			keyName = "markingPreset",
+			name = "Menu marking preset",
+			description = "Colour preset used when marking objects from the Shift-right-click menu.",
+			position = 0,
+			section = PRESETS_SECTION
+	)
+	default ObjectNameMarkerPreset markingPreset()
+	{
+		return ObjectNameMarkerPreset.ONE;
+	}
+
 	@Alpha
 	@ConfigItem(
-			keyName = "hullColor",
-			name = "Hull colour",
-			description = "Fill colour for object hull highlights.",
-			position = 4
+			keyName = "preset1FillColor",
+			name = "Preset 1 fill",
+			description = "Fill colour and opacity for preset 1.",
+			position = 1,
+			section = PRESETS_SECTION
 	)
-	default Color hullColor()
+	default Color preset1FillColor()
+	{
+		return new Color(255, 0, 0, 50);
+	}
+
+	@Alpha
+	@ConfigItem(
+			keyName = "preset1BorderColor",
+			name = "Preset 1 border",
+			description = "Border and model outline colour and opacity for preset 1.",
+			position = 2,
+			section = PRESETS_SECTION
+	)
+	default Color preset1BorderColor()
+	{
+		return Color.RED;
+	}
+
+	@Alpha
+	@ConfigItem(
+			keyName = "preset2FillColor",
+			name = "Preset 2 fill",
+			description = "Fill colour and opacity for preset 2.",
+			position = 3,
+			section = PRESETS_SECTION
+	)
+	default Color preset2FillColor()
 	{
 		return new Color(0, 255, 0, 50);
 	}
 
 	@Alpha
 	@ConfigItem(
-			keyName = "outlineColor",
-			name = "Outline colour",
-			description = "Colour for object outline highlights.",
-			position = 5
+			keyName = "preset2BorderColor",
+			name = "Preset 2 border",
+			description = "Border and model outline colour and opacity for preset 2.",
+			position = 4,
+			section = PRESETS_SECTION
 	)
-	default Color outlineColor()
+	default Color preset2BorderColor()
 	{
-		return new Color(0, 255, 0);
+		return Color.GREEN;
 	}
 
 	@Alpha
 	@ConfigItem(
-			keyName = "clickboxColor",
-			name = "Clickbox colour",
-			description = "Fill and border colour for object clickbox highlights.",
-			position = 6
+			keyName = "preset3FillColor",
+			name = "Preset 3 fill",
+			description = "Fill colour and opacity for preset 3.",
+			position = 5,
+			section = PRESETS_SECTION
 	)
-	default Color clickboxColor()
+	default Color preset3FillColor()
 	{
-		return new Color(0, 255, 0, 50);
+		return new Color(0, 0, 255, 50);
 	}
 
 	@Alpha
 	@ConfigItem(
-			keyName = "tileFillColor",
-			name = "Tile fill colour",
-			description = "Fill colour for highlighted tiles.",
-			position = 7
+			keyName = "preset3BorderColor",
+			name = "Preset 3 border",
+			description = "Border and model outline colour and opacity for preset 3.",
+			position = 6,
+			section = PRESETS_SECTION
 	)
-	default Color tileFillColor()
+	default Color preset3BorderColor()
 	{
-		return new Color(0, 255, 0, 50);
-	}
-
-	@Alpha
-	@ConfigItem(
-			keyName = "tileBorderColor",
-			name = "Tile border colour",
-			description = "Border colour for highlighted tiles.",
-			position = 8
-	)
-	default Color tileBorderColor()
-	{
-		return new Color(0, 255, 0, 0);
+		return Color.BLUE;
 	}
 
 	@Range(min = 1)
 	@ConfigItem(
 			keyName = "borderThickness",
 			name = "Border width",
-			description = "Width of hull, clickbox, and tile highlight borders.",
-			position = 9
+			description = "Border width in pixels for hull, clickbox and object tile highlights.",
+			position = 0,
+			section = MISC_SECTION
 	)
 	default int borderThickness()
 	{
@@ -129,8 +189,9 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "fadeTileOpacity",
 			name = "Fade tile opacity",
-			description = "Fade tile fill opacity from the centre/core outward.",
-			position = 10
+			description = "When marking tiles occupied by objects, fade the fill from the centre towards the edges.<br>Only affects object tile highlights on objects at least 3x3 tiles in size.",
+			position = 1,
+			section = MISC_SECTION
 	)
 	default boolean fadeTileOpacity()
 	{
@@ -141,8 +202,9 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "maxHighlightedObjects",
 			name = "Max highlighted objects",
-			description = "Safety limit for the number of matching objects rendered at once.",
-			position = 11
+			description = "Maximum number of matching objects highlighted at once. The nearest objects are shown first.",
+			position = 2,
+			section = MISC_SECTION
 	)
 	default int maxHighlightedObjects()
 	{
@@ -153,11 +215,24 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "renderDistance",
 			name = "Render distance",
-			description = "Only render matching objects within this many tiles.",
-			position = 12
+			description = "Maximum distance in tiles at which matching objects are highlighted.",
+			position = 3,
+			section = MISC_SECTION
 	)
 	default int renderDistance()
 	{
 		return 32;
+	}
+
+	@ConfigItem(
+			keyName = "shiftRightClickMenuOptions",
+			name = "Shift right click menu options",
+			description = "Show marking options when Shift-right-clicking an object.<br>Marked objects offer only Unmark object, which removes matching name and ID rules from all highlight lists.",
+			position = 4,
+			section = MISC_SECTION
+	)
+	default boolean shiftRightClickMenuOptions()
+	{
+		return true;
 	}
 }

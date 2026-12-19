@@ -33,10 +33,21 @@ public interface ObjectNameMarkerConfig extends Config
 	}
 
 	@ConfigItem(
+			keyName = "clickboxObjectNames",
+			name = "Object clickbox highlight",
+			description = "Object names to highlight their clickable areas. Supports commas, new lines, and # comments.",
+			position = 2
+	)
+	default String clickboxObjectNames()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 			keyName = "tileObjectNames",
 			name = "Object tile highlight",
 			description = "Object names to render tile highlights for. Supports commas, new lines, and # comments.",
-			position = 2
+			position = 3
 	)
 	default String tileObjectNames()
 	{
@@ -48,7 +59,7 @@ public interface ObjectNameMarkerConfig extends Config
 			keyName = "hullColor",
 			name = "Hull colour",
 			description = "Fill colour for object hull highlights.",
-			position = 3
+			position = 4
 	)
 	default Color hullColor()
 	{
@@ -60,7 +71,7 @@ public interface ObjectNameMarkerConfig extends Config
 			keyName = "outlineColor",
 			name = "Outline colour",
 			description = "Colour for object outline highlights.",
-			position = 4
+			position = 5
 	)
 	default Color outlineColor()
 	{
@@ -69,10 +80,22 @@ public interface ObjectNameMarkerConfig extends Config
 
 	@Alpha
 	@ConfigItem(
+			keyName = "clickboxColor",
+			name = "Clickbox colour",
+			description = "Fill and border colour for object clickbox highlights.",
+			position = 6
+	)
+	default Color clickboxColor()
+	{
+		return new Color(0, 255, 0, 50);
+	}
+
+	@Alpha
+	@ConfigItem(
 			keyName = "tileFillColor",
 			name = "Tile fill colour",
 			description = "Fill colour for highlighted tiles.",
-			position = 5
+			position = 7
 	)
 	default Color tileFillColor()
 	{
@@ -84,7 +107,7 @@ public interface ObjectNameMarkerConfig extends Config
 			keyName = "tileBorderColor",
 			name = "Tile border colour",
 			description = "Border colour for highlighted tiles.",
-			position = 6
+			position = 8
 	)
 	default Color tileBorderColor()
 	{
@@ -95,8 +118,8 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "borderThickness",
 			name = "Border width",
-			description = "Width of hull and tile highlight borders.",
-			position = 7
+			description = "Width of hull, clickbox, and tile highlight borders.",
+			position = 9
 	)
 	default int borderThickness()
 	{
@@ -107,7 +130,7 @@ public interface ObjectNameMarkerConfig extends Config
 			keyName = "fadeTileOpacity",
 			name = "Fade tile opacity",
 			description = "Fade tile fill opacity from the centre/core outward.",
-			position = 8
+			position = 10
 	)
 	default boolean fadeTileOpacity()
 	{
@@ -119,7 +142,7 @@ public interface ObjectNameMarkerConfig extends Config
 			keyName = "maxHighlightedObjects",
 			name = "Max highlighted objects",
 			description = "Safety limit for the number of matching objects rendered at once.",
-			position = 9
+			position = 11
 	)
 	default int maxHighlightedObjects()
 	{
@@ -131,7 +154,7 @@ public interface ObjectNameMarkerConfig extends Config
 			keyName = "renderDistance",
 			name = "Render distance",
 			description = "Only render matching objects within this many tiles.",
-			position = 10
+			position = 12
 	)
 	default int renderDistance()
 	{

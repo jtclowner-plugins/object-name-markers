@@ -110,6 +110,12 @@ class ObjectNameMarkerOverlay extends Overlay
                 renderedSomething = true;
             }
 
+            if (plugin.getClickboxObjectNames().contains(objectName))
+            {
+                renderClickbox(graphics, object, stroke);
+                renderedSomething = true;
+            }
+
             if (renderedSomething)
             {
                 rendered++;
@@ -143,6 +149,18 @@ class ObjectNameMarkerOverlay extends Overlay
         {
             modelOutlineRenderer.drawOutline((GroundObject) object, OUTLINE_WIDTH, config.outlineColor(), OUTLINE_FEATHER);
         }
+    }
+
+    private void renderClickbox(Graphics2D graphics, TileObject object, Stroke stroke)
+    {
+        Shape clickbox = object.getClickbox();
+
+        if (clickbox == null)
+        {
+            return;
+        }
+
+        OverlayUtil.renderPolygon(graphics, clickbox, config.clickboxColor(), config.clickboxColor(), stroke);
     }
 
     private void renderHull(Graphics2D graphics, TileObject object, Stroke stroke)

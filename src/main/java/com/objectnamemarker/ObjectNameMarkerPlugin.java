@@ -56,6 +56,7 @@ public class ObjectNameMarkerPlugin extends Plugin
 
 	private Set<String> hullObjectNames = new HashSet<>();
 	private Set<String> outlineObjectNames = new HashSet<>();
+	private Set<String> clickboxObjectNames = new HashSet<>();
 	private Set<String> tileObjectNames = new HashSet<>();
 
 	@Provides
@@ -79,6 +80,7 @@ public class ObjectNameMarkerPlugin extends Plugin
 		objects.clear();
 		hullObjectNames.clear();
 		outlineObjectNames.clear();
+		clickboxObjectNames.clear();
 		tileObjectNames.clear();
 	}
 
@@ -100,6 +102,11 @@ public class ObjectNameMarkerPlugin extends Plugin
 	Set<String> getTileObjectNames()
 	{
 		return tileObjectNames;
+	}
+
+	Set<String> getClickboxObjectNames()
+	{
+		return clickboxObjectNames;
 	}
 
 	String getObjectName(TileObject object)
@@ -152,6 +159,7 @@ public class ObjectNameMarkerPlugin extends Plugin
 		{
 			case "hullObjectNames":
 			case "outlineObjectNames":
+			case "clickboxObjectNames":
 			case "tileObjectNames":
 				rebuildMarkers();
 				rebuildObjectsOnClientThread();
@@ -220,6 +228,7 @@ public class ObjectNameMarkerPlugin extends Plugin
 	{
 		hullObjectNames = ObjectNameMarkerParser.parseNames(config.hullObjectNames());
 		outlineObjectNames = ObjectNameMarkerParser.parseNames(config.outlineObjectNames());
+		clickboxObjectNames = ObjectNameMarkerParser.parseNames(config.clickboxObjectNames());
 		tileObjectNames = ObjectNameMarkerParser.parseTileNames(config.tileObjectNames());
 	}
 
@@ -282,6 +291,7 @@ public class ObjectNameMarkerPlugin extends Plugin
 
 		if (hullObjectNames.contains(objectName)
 				|| outlineObjectNames.contains(objectName)
+				|| clickboxObjectNames.contains(objectName)
 				|| tileObjectNames.contains(objectName))
 		{
 			objects.add(object);
@@ -292,6 +302,7 @@ public class ObjectNameMarkerPlugin extends Plugin
 	{
 		return !hullObjectNames.isEmpty()
 				|| !outlineObjectNames.isEmpty()
+				|| !clickboxObjectNames.isEmpty()
 				|| !tileObjectNames.isEmpty();
 	}
 }

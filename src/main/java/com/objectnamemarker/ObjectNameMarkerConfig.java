@@ -13,7 +13,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "hullObjectNames",
 			name = "Object hull highlight",
-			description = "Object names to render as filled convex hulls. Supports commas, new lines, and # comments.",
+			description = "Object names or IDs to render as filled convex hulls. Mix names and IDs separated by commas or new lines; supports # comments.",
 			position = 0
 	)
 	default String hullObjectNames()
@@ -24,7 +24,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "outlineObjectNames",
 			name = "Object outline highlight",
-			description = "Object names to render with model outlines. Supports commas, new lines, and # comments.",
+			description = "Object names or IDs to render with model outlines. Mix names and IDs separated by commas or new lines; supports # comments.",
 			position = 1
 	)
 	default String outlineObjectNames()
@@ -35,7 +35,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "clickboxObjectNames",
 			name = "Object clickbox highlight",
-			description = "Object names to highlight their clickable areas. Supports commas, new lines, and # comments.",
+			description = "Object names or IDs to highlight their clickable areas. Mix names and IDs separated by commas or new lines; supports # comments.",
 			position = 2
 	)
 	default String clickboxObjectNames()
@@ -46,7 +46,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "tileObjectNames",
 			name = "Object tile highlight",
-			description = "Object names to render tile highlights for. Supports commas, new lines, and # comments.",
+			description = "Object names or IDs to render tile highlights for. Mix names and IDs separated by commas or new lines; supports # comments.",
 			position = 3
 	)
 	default String tileObjectNames()

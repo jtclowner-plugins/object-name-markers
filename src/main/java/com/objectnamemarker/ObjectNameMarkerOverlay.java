@@ -8,7 +8,9 @@ import java.awt.Polygon;
 import java.awt.Shape;
 import java.awt.Stroke;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.DecorativeObject;
@@ -83,34 +85,28 @@ class ObjectNameMarkerOverlay extends Overlay
                 continue;
             }
 
-            String objectName = plugin.getObjectName(object);
-
-            if (objectName.isEmpty())
-            {
-                continue;
-            }
-
+            Set<String> identifiers = plugin.getObjectIdentifiers(object);
             boolean renderedSomething = false;
 
-            if (plugin.getHullObjectNames().contains(objectName))
+            if (!Collections.disjoint(plugin.getHullObjectNames(), identifiers))
             {
                 renderHull(graphics, object, stroke);
                 renderedSomething = true;
             }
 
-            if (plugin.getOutlineObjectNames().contains(objectName))
+            if (!Collections.disjoint(plugin.getOutlineObjectNames(), identifiers))
             {
                 renderModelOutline(object);
                 renderedSomething = true;
             }
 
-            if (plugin.getTileObjectNames().contains(objectName))
+            if (!Collections.disjoint(plugin.getTileObjectNames(), identifiers))
             {
                 renderTiles(graphics, object, stroke);
                 renderedSomething = true;
             }
 
-            if (plugin.getClickboxObjectNames().contains(objectName))
+            if (!Collections.disjoint(plugin.getClickboxObjectNames(), identifiers))
             {
                 renderClickbox(graphics, object, stroke);
                 renderedSomething = true;

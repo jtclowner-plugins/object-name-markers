@@ -10,6 +10,24 @@ import static org.junit.Assert.assertEquals;
 public class ObjectNameMarkerParserTest
 {
     @Test
+    public void acceptsNamesAndIdsTogetherWithCommentsAndLineBreaks()
+    {
+        assertEquals(
+                new HashSet<>(Arrays.asList("bank booth", "123", "456")),
+                ObjectNameMarkerParser.parseNames(" BANK BOOTH, 123\n456 # comment\n123,, ")
+        );
+    }
+
+    @Test
+    public void acceptsIdsAlongsideLegacyTileNames()
+    {
+        assertEquals(
+                new HashSet<>(Arrays.asList("bank booth", "123", "456")),
+                ObjectNameMarkerParser.parseTileNames("Bank booth:3, 123:2\n456 # comment")
+        );
+    }
+
+    @Test
     public void stripsLegacyPositiveNumericSuffixesFromTileNames()
     {
         assertEquals(

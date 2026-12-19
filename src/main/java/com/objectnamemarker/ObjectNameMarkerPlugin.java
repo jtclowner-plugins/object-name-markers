@@ -1,6 +1,7 @@
 package com.objectnamemarker;
 
 import com.google.inject.Provides;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import javax.inject.Inject;
@@ -30,7 +31,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
 		name = "Object Name Markers",
-		description = "Highlight objects by configured object names",
+		description = "Highlight objects by configured object names or IDs",
 		tags = {"object", "marker", "highlight", "name", "tile"}
 )
 public class ObjectNameMarkerPlugin extends Plugin
@@ -109,18 +110,21 @@ public class ObjectNameMarkerPlugin extends Plugin
 		return clickboxObjectNames;
 	}
 
-	String getObjectName(TileObject object)
+	Set<String> getObjectIdentifiers(TileObject object)
 	{
+		Set<String> identifiers = new HashSet<>();
+
 		if (object == null)
 		{
-			return "";
+			return identifiers;
 		}
 
+		identifiers.add(Integer.toString(object.getId()));
 		ObjectComposition composition = client.getObjectDefinition(object.getId());
 
 		if (composition == null)
 		{
-			return "";
+			return identifiers;
 		}
 
 		try
@@ -137,14 +141,15 @@ public class ObjectNameMarkerPlugin extends Plugin
 			// Some objects do not have a valid impostor/transform state.
 		}
 
-		String name = composition.getName();
+		identifiers.add(Integer.toString(composition.getId()));
+		String name = ObjectNameMarkerParser.normalizeName(composition.getName());
 
-		if (name == null || name.isEmpty() || "null".equalsIgnoreCase(name))
+		if (!name.isEmpty() && !"null".equals(name))
 		{
-			return "";
+			identifiers.add(name);
 		}
 
-		return ObjectNameMarkerParser.normalizeName(name);
+		return identifiers;
 	}
 
 	@Subscribe
@@ -282,17 +287,12 @@ public class ObjectNameMarkerPlugin extends Plugin
 			return;
 		}
 
-		String objectName = getObjectName(object);
+		Set<String> identifiers = getObjectIdentifiers(object);
 
-		if (objectName.isEmpty())
-		{
-			return;
-		}
-
-		if (hullObjectNames.contains(objectName)
-				|| outlineObjectNames.contains(objectName)
-				|| clickboxObjectNames.contains(objectName)
-				|| tileObjectNames.contains(objectName))
+		if (!Collections.disjoint(hullObjectNames, identifiers)
+				|| !Collections.disjoint(outlineObjectNames, identifiers)
+				|| !Collections.disjoint(clickboxObjectNames, identifiers)
+				|| !Collections.disjoint(tileObjectNames, identifiers))
 		{
 			objects.add(object);
 		}

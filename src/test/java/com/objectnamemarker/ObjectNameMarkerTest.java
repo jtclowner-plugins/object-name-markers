@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import net.runelite.api.Client;
 import net.runelite.api.DecorativeObject;
 import net.runelite.api.GameObject;
@@ -43,7 +44,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class ObjectNameMarkerClickboxTest
+public class ObjectNameMarkerTest
 {
     private static final WorldPoint PLAYER_LOCATION = new WorldPoint(3200, 3200, 0);
     private static final Color CLICKBOX_COLOR = new Color(40, 80, 120, 128);
@@ -68,6 +69,7 @@ public class ObjectNameMarkerClickboxTest
 
     private AutoCloseable mocks;
     private ObjectNameMarkerOverlay overlay;
+    private ModelOutlineRenderer modelOutlineRenderer;
     private Scene scene;
 
     @Before
@@ -78,7 +80,8 @@ public class ObjectNameMarkerClickboxTest
         Constructor<ObjectNameMarkerOverlay> constructor = ObjectNameMarkerOverlay.class.getDeclaredConstructor(
                 Client.class, ObjectNameMarkerPlugin.class, ObjectNameMarkerConfig.class, ModelOutlineRenderer.class);
         constructor.setAccessible(true);
-        overlay = constructor.newInstance(client, plugin, config, mock(ModelOutlineRenderer.class));
+        modelOutlineRenderer = mock(ModelOutlineRenderer.class);
+        overlay = constructor.newInstance(client, plugin, config, modelOutlineRenderer);
 
         Player player = mock(Player.class);
         when(player.getWorldLocation()).thenReturn(PLAYER_LOCATION);
@@ -210,12 +213,122 @@ public class ObjectNameMarkerClickboxTest
         verify(farther, never()).getClickbox();
     }
 
+    @Test
+    public void idsTrackAllObjectTypesInEveryHighlightList()
+    {
+        GameObject game = object(GameObject.class, 1, null, 0);
+        WallObject wall = object(WallObject.class, 2, "null", 0);
+        DecorativeObject decoration = object(DecorativeObject.class, 3, "", 0);
+        GroundObject ground = object(GroundObject.class, 4, " ", 0);
+        Tile tile = mock(Tile.class);
+        when(tile.getGameObjects()).thenReturn(new GameObject[]{game});
+        when(tile.getWallObject()).thenReturn(wall);
+        when(tile.getDecorativeObject()).thenReturn(decoration);
+        when(tile.getGroundObject()).thenReturn(ground);
+        when(scene.getTiles()).thenReturn(new Tile[][][]{{{tile}}});
+
+        for (String key : Arrays.asList("hullObjectNames", "outlineObjectNames", "clickboxObjectNames", "tileObjectNames"))
+        {
+            configure(key, "1, 2\n3, 4 # unnamed objects");
+            assertEquals(new HashSet<>(Arrays.asList(game, wall, decoration, ground)), plugin.getObjects());
+        }
+    }
+
+    @Test
+    public void mixedNamesAndIdsMatchExactlyAndRenderUnnamedObjects()
+    {
+        GameObject unnamed = object(GameObject.class, 123, "null", 0);
+        GameObject named = object(GameObject.class, 999, "Bank booth", 0);
+        GameObject other = object(GameObject.class, 1234, null, 0);
+        when(unnamed.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        configureClickboxes("123, BANK BOOTH # mix IDs and names");
+
+        GameObjectSpawned spawned = new GameObjectSpawned();
+        for (GameObject object : Arrays.asList(unnamed, named, other))
+        {
+            spawned.setGameObject(object);
+            plugin.onGameObjectSpawned(spawned);
+        }
+
+        assertEquals(new HashSet<>(Arrays.asList(unnamed, named)), plugin.getObjects());
+        assertEquals(CLICKBOX_COLOR.getRGB(), render().getRGB(15, 15));
+    }
+
+    @Test
+    public void baseAndCurrentTransformedIdsBothRender()
+    {
+        GameObject object = object(GameObject.class, 100, "Door", 0);
+        ObjectComposition definition = client.getObjectDefinition(100);
+        ObjectComposition transformed = mock(ObjectComposition.class);
+        when(transformed.getId()).thenReturn(101);
+        when(transformed.getName()).thenReturn("Open door");
+        when(definition.getImpostor()).thenReturn(transformed);
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+
+        for (String marker : Arrays.asList("100", "101", "Open door"))
+        {
+            configureClickboxes(marker);
+            GameObjectSpawned spawned = new GameObjectSpawned();
+            spawned.setGameObject(object);
+            plugin.onGameObjectSpawned(spawned);
+            assertEquals(Collections.singleton(object), plugin.getObjects());
+            assertEquals(CLICKBOX_COLOR.getRGB(), render().getRGB(15, 15));
+        }
+
+        when(transformed.getId()).thenReturn(102);
+        when(transformed.getName()).thenReturn("Closed door");
+        configureClickboxes("101");
+        plugin.getObjects().add(object);
+        assertEquals("An inactive variant must not match", 0, render().getRGB(15, 15));
+    }
+
+    @Test
+    public void idsWorkWithoutDefinitionsOrValidTransformState()
+    {
+        GameObject object = object(GameObject.class, 123, null, 0);
+        ObjectComposition definition = client.getObjectDefinition(123);
+        when(definition.getImpostor()).thenThrow(new IllegalStateException());
+        assertEquals(Collections.singleton("123"), plugin.getObjectIdentifiers(object));
+
+        when(client.getObjectDefinition(123)).thenReturn(null);
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        configureClickboxes("123");
+        GameObjectSpawned spawned = new GameObjectSpawned();
+        spawned.setGameObject(object);
+        plugin.onGameObjectSpawned(spawned);
+        assertEquals(Collections.singleton(object), plugin.getObjects());
+        assertEquals(CLICKBOX_COLOR.getRGB(), render().getRGB(15, 15));
+    }
+
+    @Test
+    public void idsSelectHullAndOutlineRendering()
+    {
+        GameObject object = object(GameObject.class, 123, null, 0);
+        when(object.getConvexHull()).thenReturn(new Rectangle(10, 10, 30, 30));
+        configure("hullObjectNames", "123");
+        plugin.getObjects().add(object);
+        assertEquals(config.hullColor().getRGB(), render().getRGB(15, 15));
+
+        configure("outlineObjectNames", "123");
+        plugin.getObjects().add(object);
+        render();
+        verify(modelOutlineRenderer).drawOutline(object, 2, config.outlineColor(), 0);
+    }
+
     private void configureClickboxes(String names)
     {
-        when(config.clickboxObjectNames()).thenReturn(names);
+        configure("clickboxObjectNames", names);
+    }
+
+    private void configure(String key, String markers)
+    {
+        when(config.hullObjectNames()).thenReturn("hullObjectNames".equals(key) ? markers : "");
+        when(config.outlineObjectNames()).thenReturn("outlineObjectNames".equals(key) ? markers : "");
+        when(config.clickboxObjectNames()).thenReturn("clickboxObjectNames".equals(key) ? markers : "");
+        when(config.tileObjectNames()).thenReturn("tileObjectNames".equals(key) ? markers : "");
         ConfigChanged event = new ConfigChanged();
         event.setGroup("objectnamemarker");
-        event.setKey("clickboxObjectNames");
+        event.setKey(key);
         plugin.onConfigChanged(event);
     }
 
@@ -225,6 +338,7 @@ public class ObjectNameMarkerClickboxTest
         when(object.getId()).thenReturn(id);
         when(object.getWorldLocation()).thenReturn(new WorldPoint(3200 + distance, 3200, 0));
         ObjectComposition definition = mock(ObjectComposition.class);
+        when(definition.getId()).thenReturn(id);
         when(definition.getName()).thenReturn(name);
         when(client.getObjectDefinition(id)).thenReturn(definition);
         return object;

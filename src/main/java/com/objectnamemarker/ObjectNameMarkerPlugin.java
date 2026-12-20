@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.Constants;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
 import net.runelite.api.KeyCode;
@@ -24,6 +25,8 @@ import net.runelite.api.Scene;
 import net.runelite.api.Tile;
 import net.runelite.api.TileObject;
 import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.DecorativeObjectDespawned;
 import net.runelite.api.events.DecorativeObjectSpawned;
 import net.runelite.api.events.GameObjectDespawned;
@@ -42,11 +45,10 @@ import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ColorUtil;
-import net.runelite.client.util.Text;
 
 @PluginDescriptor(
 		name = "Object Name Markers",
-		description = "Highlight objects by configured object names or IDs",
+		description = "Highlight objects by name with optional named-area filters",
 		tags = {"object", "marker", "highlight", "name", "tile"}
 )
 public class ObjectNameMarkerPlugin extends Plugin
@@ -128,22 +130,22 @@ public class ObjectNameMarkerPlugin extends Plugin
 		return clickboxMarkers;
 	}
 
-	Set<String> getObjectIdentifiers(TileObject object)
+	Set<String> getObjectSelectors(TileObject object)
 	{
-		// IDs precede names so a specific object's rule overrides a shared name's rule.
-		Set<String> identifiers = new LinkedHashSet<>();
-
 		if (object == null)
 		{
-			return identifiers;
+			return Collections.emptySet();
 		}
+		ObjectComposition composition = getObjectComposition(object.getId());
+		return composition == null ? Collections.emptySet() : selectorsFor(composition.getName(), getObjectArea(object));
+	}
 
-		identifiers.add(Integer.toString(object.getId()));
-		ObjectComposition composition = client.getObjectDefinition(object.getId());
-
+	private ObjectComposition getObjectComposition(int id)
+	{
+		ObjectComposition composition = client.getObjectDefinition(id);
 		if (composition == null)
 		{
-			return identifiers;
+			return null;
 		}
 
 		try
@@ -160,15 +162,52 @@ public class ObjectNameMarkerPlugin extends Plugin
 			// Some objects do not have a valid impostor/transform state.
 		}
 
-		identifiers.add(Integer.toString(composition.getId()));
-		String name = ObjectNameMarkerParser.normalizeName(composition.getName());
+		return composition;
+	}
 
-		if (!name.isEmpty() && !"null".equals(name))
+	private static Set<String> selectorsFor(String name, String area)
+	{
+		Set<String> selectors = new LinkedHashSet<>();
+		if (!ObjectNameMarkerParser.isObjectName(name))
 		{
-			identifiers.add(name);
+			return selectors;
 		}
+		String normalized = ObjectNameMarkerParser.normalizeName(name);
+		// An area's rule takes priority over the global rule for the same name.
+		if (area != null)
+		{
+			selectors.add(normalized + "@" + ObjectNameMarkerParser.normalizeName(area));
+		}
+		selectors.add(normalized);
+		return selectors;
+	}
 
-		return identifiers;
+	private String getObjectArea(TileObject object)
+	{
+		return areaAt(object.getWorldView(), object.getLocalLocation(), object.getPlane(), object.getWorldLocation());
+	}
+
+	private static String areaAt(WorldView view, LocalPoint localPoint, int plane, WorldPoint worldPoint)
+	{
+		Scene scene = view == null ? null : view.getScene();
+		if (scene != null && scene.isInstance())
+		{
+			if (localPoint == null || localPoint.getSceneX() < 0 || localPoint.getSceneY() < 0)
+			{
+				return null;
+			}
+			int chunkX = localPoint.getSceneX() / Constants.CHUNK_SIZE;
+			int chunkY = localPoint.getSceneY() / Constants.CHUNK_SIZE;
+			int[][][] chunks = scene.getInstanceTemplateChunks();
+			if (chunks == null || plane < 0 || plane >= chunks.length || chunks[plane] == null
+					|| chunkX >= chunks[plane].length || chunks[plane][chunkX] == null
+					|| chunkY >= chunks[plane][chunkX].length || chunks[plane][chunkX][chunkY] == -1)
+			{
+				return null;
+			}
+			worldPoint = WorldPoint.fromLocalInstance(scene, localPoint, plane);
+		}
+		return worldPoint == null ? null : ObjectNameMarkerAreas.fromRegion(worldPoint.getRegionID());
 	}
 
 	@Subscribe
@@ -214,43 +253,51 @@ public class ObjectNameMarkerPlugin extends Plugin
 
 			ObjectComposition definition = client.getObjectDefinition(entry.getIdentifier());
 			String name = definition == null ? "" : definition.getName();
-			String normalizedName = ObjectNameMarkerParser.normalizeName(name);
-			Set<String> identifiers = getMenuIdentifiers(entry, normalizedName);
-			if (hasMatchingMarkers(identifiers))
+			if (!ObjectNameMarkerParser.isObjectName(name))
+			{
+				continue;
+			}
+			String area = getMenuArea(entry);
+			Set<String> selectors = selectorsFor(name, area);
+			if (hasMatchingMarkers(selectors))
 			{
 				client.getMenu().createMenuEntry(-1)
 						.setOption("Unmark object")
 						.setTarget(entry.getTarget())
 						.setType(MenuAction.RUNELITE)
-						.onClick(selected -> unmarkObject(identifiers));
+						.onClick(selected -> unmarkObject(selectors));
 				continue;
 			}
-			// Root entries are displayed in reverse insertion order, with name above ID.
-			String comment = normalizedName.isEmpty() || "null".equals(normalizedName) ? null : Text.removeTags(name.trim());
-			addMarkSubmenu(entry, "Mark object by ID", Integer.toString(entry.getIdentifier()), comment);
-			if (!normalizedName.isEmpty() && !"null".equals(normalizedName))
-			{
-				addMarkSubmenu(entry, "Mark object by Name", name.trim(), null);
-			}
+			addMarkSubmenu(entry, name.trim(), area);
 		}
 	}
 
-	private Set<String> getMenuIdentifiers(MenuEntry entry, String normalizedName)
+	private String getMenuArea(MenuEntry entry)
 	{
-		String objectId = Integer.toString(entry.getIdentifier());
-		Set<String> identifiers = new LinkedHashSet<>();
-		identifiers.add(objectId);
-		if (!normalizedName.isEmpty() && !"null".equals(normalizedName))
+		TileObject object = findMenuObject(entry);
+		if (object != null)
 		{
-			identifiers.add(normalizedName);
+			return getObjectArea(object);
 		}
+		WorldView worldView = client.getWorldView(entry.getWorldViewId());
+		int x = entry.getParam0();
+		int y = entry.getParam1();
+		if (worldView == null || x < 0 || y < 0 || x >= Constants.SCENE_SIZE || y >= Constants.SCENE_SIZE
+				|| worldView.getPlane() < 0 || worldView.getPlane() > 3)
+		{
+			return null;
+		}
+		return areaAt(worldView, LocalPoint.fromScene(x, y, worldView), worldView.getPlane(),
+				WorldPoint.fromScene(worldView, x, y, worldView.getPlane()));
+	}
 
+	private TileObject findMenuObject(MenuEntry entry)
+	{
 		WorldView worldView = client.getWorldView(entry.getWorldViewId());
 		if (worldView == null || worldView.getScene() == null)
 		{
-			return identifiers;
+			return null;
 		}
-
 		Tile[][][] tiles = worldView.getScene().getTiles();
 		int plane = worldView.getPlane();
 		int x = entry.getParam0();
@@ -259,13 +306,13 @@ public class ObjectNameMarkerPlugin extends Plugin
 				|| x < 0 || x >= tiles[plane].length || tiles[plane][x] == null
 				|| y < 0 || y >= tiles[plane][x].length)
 		{
-			return identifiers;
+			return null;
 		}
 
 		Tile tile = tiles[plane][x][y];
 		if (tile == null)
 		{
-			return identifiers;
+			return null;
 		}
 
 		List<TileObject> candidates = new ArrayList<>();
@@ -278,15 +325,20 @@ public class ObjectNameMarkerPlugin extends Plugin
 		candidates.add(tile.getGroundObject());
 		for (TileObject candidate : candidates)
 		{
-			Set<String> candidateIdentifiers = getObjectIdentifiers(candidate);
-			if (candidateIdentifiers.contains(objectId))
+			if (candidate == null)
 			{
-				// Examine uses the transformed ID; include the scene object's base ID too.
-				identifiers.addAll(candidateIdentifiers);
-				break;
+				continue;
+			}
+			ObjectComposition composition = getObjectComposition(candidate.getId());
+			// Native Examine entries may carry the transformed ID. These IDs only locate
+			// the clicked scene object; they are never saved or used as marker selectors.
+			if (candidate.getId() == entry.getIdentifier()
+					|| composition != null && composition.getId() == entry.getIdentifier())
+			{
+				return candidate;
 			}
 		}
-		return identifiers;
+		return null;
 	}
 
 	private boolean hasMatchingMarkers(Set<String> identifiers)
@@ -319,10 +371,10 @@ public class ObjectNameMarkerPlugin extends Plugin
 		}
 	}
 
-	private void addMarkSubmenu(MenuEntry source, String option, String identifier, String comment)
+	private void addMarkSubmenu(MenuEntry source, String name, String area)
 	{
 		Menu submenu = client.getMenu().createMenuEntry(-1)
-				.setOption(option)
+				.setOption("Mark object by Name")
 				.setTarget(source.getTarget())
 				.setType(MenuAction.RUNELITE)
 				.setWorldViewId(source.getWorldViewId())
@@ -330,13 +382,13 @@ public class ObjectNameMarkerPlugin extends Plugin
 				.setParam1(source.getParam1())
 				.setIdentifier(source.getIdentifier())
 				.createSubMenu();
-		addMarkOption(submenu, "outline", "outlineObjectNames", config::outlineObjectNames, identifier, comment);
-		addMarkOption(submenu, "tile", "tileObjectNames", config::tileObjectNames, identifier, comment);
-		addMarkOption(submenu, "clickbox", "clickboxObjectNames", config::clickboxObjectNames, identifier, comment);
-		addMarkOption(submenu, "hull", "hullObjectNames", config::hullObjectNames, identifier, comment);
+		addMarkOption(submenu, "outline", "outlineObjectNames", config::outlineObjectNames, name, area);
+		addMarkOption(submenu, "tile", "tileObjectNames", config::tileObjectNames, name, area);
+		addMarkOption(submenu, "clickbox", "clickboxObjectNames", config::clickboxObjectNames, name, area);
+		addMarkOption(submenu, "hull", "hullObjectNames", config::hullObjectNames, name, area);
 	}
 
-	private void addMarkOption(Menu parent, String style, String key, Supplier<String> configuredMarkers, String identifier, String comment)
+	private void addMarkOption(Menu parent, String style, String key, Supplier<String> configuredMarkers, String name, String area)
 	{
 		ObjectNameMarkerPreset preset = config.markingPreset();
 		Color borderColor = ObjectNameMarkerStyle.fromPreset(config, preset.getNumber()).getBorderColor();
@@ -344,13 +396,15 @@ public class ObjectNameMarkerPlugin extends Plugin
 				.setOption("Mark " + ColorUtil.wrapWithColorTag(style, borderColor))
 				.setTarget("")
 				.setType(MenuAction.RUNELITE)
-				.onClick(event -> setMarkerPreset(key, configuredMarkers, identifier, config.markingPreset().getNumber(), comment));
+				.onClick(event -> setMarkerPreset(key, configuredMarkers,
+						name + (config.includeAreaWhenMarking() && area != null ? "@" + area : ""),
+						config.markingPreset().getNumber()));
 	}
 
-	private void setMarkerPreset(String key, Supplier<String> configuredMarkers, String identifier, int preset, String comment)
+	private void setMarkerPreset(String key, Supplier<String> configuredMarkers, String identifier, int preset)
 	{
 		String current = configuredMarkers.get();
-		String updated = ObjectNameMarkerParser.setMarkerPreset(current, identifier, preset, comment);
+		String updated = ObjectNameMarkerParser.setMarkerPreset(current, identifier, preset);
 		if (!updated.equals(current))
 		{
 			configManager.setConfiguration(CONFIG_GROUP, key, updated);
@@ -472,7 +526,7 @@ public class ObjectNameMarkerPlugin extends Plugin
 			return;
 		}
 
-		Set<String> identifiers = getObjectIdentifiers(object);
+		Set<String> identifiers = getObjectSelectors(object);
 
 		if (!Collections.disjoint(hullMarkers.keySet(), identifiers)
 				|| !Collections.disjoint(outlineMarkers.keySet(), identifiers)

@@ -221,12 +221,12 @@ public class ObjectNameMarkerTest
     }
 
     @Test
-    public void idsTrackAllObjectTypesInEveryHighlightList()
+    public void numericIdsDoNotTrackAnyObjectTypesInAnyHighlightList()
     {
-        GameObject game = object(GameObject.class, 1, null, 0);
-        WallObject wall = object(WallObject.class, 2, "null", 0);
-        DecorativeObject decoration = object(DecorativeObject.class, 3, "", 0);
-        GroundObject ground = object(GroundObject.class, 4, " ", 0);
+        GameObject game = object(GameObject.class, 1, "Tree", 0);
+        WallObject wall = object(WallObject.class, 2, "Door", 0);
+        DecorativeObject decoration = object(DecorativeObject.class, 3, "Sign", 0);
+        GroundObject ground = object(GroundObject.class, 4, "Flowers", 0);
         Tile tile = mock(Tile.class);
         when(tile.getGameObjects()).thenReturn(new GameObject[]{game});
         when(tile.getWallObject()).thenReturn(wall);
@@ -236,19 +236,19 @@ public class ObjectNameMarkerTest
 
         for (String key : Arrays.asList("hullObjectNames", "outlineObjectNames", "clickboxObjectNames", "tileObjectNames"))
         {
-            configure(key, "1:1, 2:2\n3:3, 4:4 # unnamed objects");
-            assertEquals(new HashSet<>(Arrays.asList(game, wall, decoration, ground)), plugin.getObjects());
+            configure(key, "1, 2:2\n3:#ff00ff, 4@Lumbridge:#00ff0080");
+            assertTrue(plugin.getObjects().isEmpty());
         }
     }
 
     @Test
-    public void mixedNamesAndIdsMatchExactlyAndRenderUnnamedObjects()
+    public void namesStillMatchWhileLegacyIdsAndUnnamedObjectsAreIgnored()
     {
         GameObject unnamed = object(GameObject.class, 123, "null", 0);
         GameObject named = object(GameObject.class, 999, "Bank booth", 0);
-        GameObject other = object(GameObject.class, 1234, null, 0);
-        when(unnamed.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
-        configureClickboxes("123, BANK BOOTH # mix IDs and names");
+        GameObject other = object(GameObject.class, 1234, "Tree", 0);
+        when(named.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        configureClickboxes("123, BANK BOOTH, 1234:#ff00ff # legacy IDs");
 
         GameObjectSpawned spawned = new GameObjectSpawned();
         for (GameObject object : Arrays.asList(unnamed, named, other))
@@ -257,12 +257,12 @@ public class ObjectNameMarkerTest
             plugin.onGameObjectSpawned(spawned);
         }
 
-        assertEquals(new HashSet<>(Arrays.asList(unnamed, named)), plugin.getObjects());
+        assertEquals(Collections.singleton(named), plugin.getObjects());
         assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
     }
 
     @Test
-    public void baseAndCurrentTransformedIdsBothRender()
+    public void onlyTheCurrentTransformedNameMatches()
     {
         GameObject object = object(GameObject.class, 100, "Door", 0);
         ObjectComposition definition = client.getObjectDefinition(100);
@@ -272,57 +272,57 @@ public class ObjectNameMarkerTest
         when(definition.getImpostor()).thenReturn(transformed);
         when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
 
-        for (String marker : Arrays.asList("100", "101", "Open door"))
+        for (String marker : Arrays.asList("100", "101", "Door"))
         {
             configureClickboxes(marker);
             GameObjectSpawned spawned = new GameObjectSpawned();
             spawned.setGameObject(object);
             plugin.onGameObjectSpawned(spawned);
-            assertEquals(Collections.singleton(object), plugin.getObjects());
-            assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
+            assertTrue(plugin.getObjects().isEmpty());
         }
 
-        when(transformed.getId()).thenReturn(102);
-        when(transformed.getName()).thenReturn("Closed door");
-        configureClickboxes("101");
+        configureClickboxes("Open door@Lumbridge");
         plugin.getObjects().add(object);
-        assertEquals("An inactive variant must not match", 0, render().getRGB(15, 15));
+        assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
+        when(transformed.getName()).thenReturn("Closed door");
+        assertEquals(0, render().getRGB(15, 15));
     }
 
     @Test
-    public void idsWorkWithoutDefinitionsOrValidTransformState()
+    public void invalidTransformsFallBackToNamesButMissingDefinitionsCannotMatch()
     {
-        GameObject object = object(GameObject.class, 123, null, 0);
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
         ObjectComposition definition = client.getObjectDefinition(123);
         when(definition.getImpostor()).thenThrow(new IllegalStateException());
-        assertEquals(Collections.singleton("123"), plugin.getObjectIdentifiers(object));
+        assertEquals(new HashSet<>(Arrays.asList("bank booth@lumbridge", "bank booth")),
+                plugin.getObjectSelectors(object));
 
         when(client.getObjectDefinition(123)).thenReturn(null);
-        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
-        configureClickboxes("123");
+        configureClickboxes("Bank booth, 123");
         GameObjectSpawned spawned = new GameObjectSpawned();
         spawned.setGameObject(object);
         plugin.onGameObjectSpawned(spawned);
-        assertEquals(Collections.singleton(object), plugin.getObjects());
-        assertEquals(DEFAULT_FILL_COLOR.getRGB(), render().getRGB(15, 15));
+        assertTrue(plugin.getObjects().isEmpty());
+        assertTrue(plugin.getObjectSelectors(object).isEmpty());
+        assertTrue(plugin.getObjectSelectors(null).isEmpty());
     }
 
     @Test
     public void unsuffixedEntriesUsePresetOneForHullClickboxAndModelOutline()
     {
-        GameObject object = object(GameObject.class, 123, null, 0);
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
         when(object.getConvexHull()).thenReturn(new Rectangle(10, 10, 30, 30));
         when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
         for (String key : Arrays.asList("hullObjectNames", "clickboxObjectNames"))
         {
-            configure(key, "123");
+            configure(key, "Bank booth");
             plugin.getObjects().add(object);
             BufferedImage image = render();
             assertEquals(DEFAULT_FILL_COLOR.getRGB(), image.getRGB(15, 15));
             assertEquals(DEFAULT_BORDER_COLOR.getRGB(), image.getRGB(8, 15));
         }
 
-        configure("outlineObjectNames", "123");
+        configure("outlineObjectNames", "Bank booth");
         plugin.getObjects().add(object);
         render();
         verify(modelOutlineRenderer).drawOutline(object, 2, config.preset1BorderColor(), 0);
@@ -332,13 +332,13 @@ public class ObjectNameMarkerTest
     public void presetsProvideSeparateFillAndBorderColoursForHullsAndClickboxes()
     {
         GameObject byName = object(GameObject.class, 100, "Bank booth", 0);
-        GameObject byId = object(GameObject.class, 1234, "Tree", 0);
+        GameObject otherName = object(GameObject.class, 1234, "Tree", 0);
         Rectangle firstShape = new Rectangle(10, 10, 30, 30);
         Rectangle secondShape = new Rectangle(60, 10, 30, 30);
         when(byName.getConvexHull()).thenReturn(firstShape);
         when(byName.getClickbox()).thenReturn(firstShape);
-        when(byId.getConvexHull()).thenReturn(secondShape);
-        when(byId.getClickbox()).thenReturn(secondShape);
+        when(otherName.getConvexHull()).thenReturn(secondShape);
+        when(otherName.getClickbox()).thenReturn(secondShape);
         Color redFill = new Color(255, 0, 0, 50);
         Color pinkFill = new Color(255, 0, 255, 50);
         when(config.preset1FillColor()).thenReturn(redFill);
@@ -348,8 +348,8 @@ public class ObjectNameMarkerTest
 
         for (String key : Arrays.asList("hullObjectNames", "clickboxObjectNames"))
         {
-            configure(key, "Bank booth:1, 1234:2");
-            plugin.getObjects().addAll(Arrays.asList(byName, byId));
+            configure(key, "Bank booth:1, Tree:2");
+            plugin.getObjects().addAll(Arrays.asList(byName, otherName));
             BufferedImage image = render();
 
             assertEquals(redFill.getRGB(), image.getRGB(15, 15));
@@ -364,7 +364,7 @@ public class ObjectNameMarkerTest
     {
         GameObject object = object(GameObject.class, 123, "Bank booth", 0);
         when(config.preset2BorderColor()).thenReturn(Color.PINK);
-        configure("outlineObjectNames", "123:2");
+        configure("outlineObjectNames", "Bank booth:2");
         plugin.getObjects().add(object);
         render();
         verify(modelOutlineRenderer).drawOutline(object, 2, Color.PINK, 0);
@@ -379,9 +379,9 @@ public class ObjectNameMarkerTest
         when(config.preset1FillColor()).thenReturn(new Color(1, 2, 3, 17));
         when(config.preset1BorderColor()).thenReturn(new Color(4, 5, 6, 23));
         Map<String, ObjectNameMarkerStyle> cases = Map.of(
-                "123:#ff00ff", new ObjectNameMarkerStyle(Color.MAGENTA, Color.MAGENTA),
-                "123:#ff00ff40/#00ff00", new ObjectNameMarkerStyle(new Color(255, 0, 255, 64), Color.GREEN),
-                "123:#00000000/#0000ff80", new ObjectNameMarkerStyle(new Color(0, 0, 0, 0), new Color(0, 0, 255, 128)));
+                "Tree:#ff00ff", new ObjectNameMarkerStyle(Color.MAGENTA, Color.MAGENTA),
+                "Tree:#ff00ff40/#00ff00", new ObjectNameMarkerStyle(new Color(255, 0, 255, 64), Color.GREEN),
+                "Tree:#00000000/#0000ff80", new ObjectNameMarkerStyle(new Color(0, 0, 0, 0), new Color(0, 0, 255, 128)));
 
         for (String key : Arrays.asList("hullObjectNames", "clickboxObjectNames"))
         {
@@ -429,7 +429,7 @@ public class ObjectNameMarkerTest
     {
         GameObject object = object(GameObject.class, 123, "Bank booth", 0);
         when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
-        configureClickboxes("123:3");
+        configureClickboxes("Bank booth:3");
         plugin.getObjects().add(object);
         assertEquals(new Color(0, 0, 255, 50).getRGB(), render().getRGB(15, 15));
 
@@ -447,11 +447,11 @@ public class ObjectNameMarkerTest
         when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
         when(config.markingPreset()).thenReturn(ObjectNameMarkerPreset.THREE);
 
-        configureClickboxes("123:2");
+        configureClickboxes("Bank booth:2");
         plugin.getObjects().add(object);
         assertEquals(config.preset2FillColor().getRGB(), render().getRGB(15, 15));
 
-        configureClickboxes("123");
+        configureClickboxes("Bank booth");
         plugin.getObjects().add(object);
         assertEquals(config.preset1FillColor().getRGB(), render().getRGB(15, 15));
     }
@@ -488,10 +488,10 @@ public class ObjectNameMarkerTest
         int centerY = (int) bounds.getCenterY();
 
         Map<String, ObjectNameMarkerStyle> cases = Map.of(
-                "123", new ObjectNameMarkerStyle(DEFAULT_FILL_COLOR, DEFAULT_BORDER_COLOR),
-                "123:2", new ObjectNameMarkerStyle(config.preset2FillColor(), config.preset2BorderColor()),
-                "123:#ff00ff32/#0000ff80", new ObjectNameMarkerStyle(new Color(255, 0, 255, 50), new Color(0, 0, 255, 128)),
-                "123:#00ff00", new ObjectNameMarkerStyle(Color.GREEN, Color.GREEN));
+                "Door", new ObjectNameMarkerStyle(DEFAULT_FILL_COLOR, DEFAULT_BORDER_COLOR),
+                "Door:2", new ObjectNameMarkerStyle(config.preset2FillColor(), config.preset2BorderColor()),
+                "Door:#ff00ff32/#0000ff80", new ObjectNameMarkerStyle(new Color(255, 0, 255, 50), new Color(0, 0, 255, 128)),
+                "Door:#00ff00", new ObjectNameMarkerStyle(Color.GREEN, Color.GREEN));
         for (Map.Entry<String, ObjectNameMarkerStyle> entry : cases.entrySet())
         {
             Color fillColor = entry.getValue().getFillColor();
@@ -511,6 +511,97 @@ public class ObjectNameMarkerTest
             }
             assertTrue("Tiles must use the selected border swatch", hasBorder);
         }
+    }
+
+    @Test
+    public void areaFiltersTrackAllObjectTypesWithoutMatchingOtherAreas()
+    {
+        GameObject game = object(GameObject.class, 1, "Mushroom", 0);
+        WallObject wall = object(WallObject.class, 2, "Mushroom", 0);
+        DecorativeObject decoration = object(DecorativeObject.class, 3, "Mushroom", 0);
+        GroundObject ground = object(GroundObject.class, 4, "Mushroom", 0);
+        GameObject outside = object(GameObject.class, 5, "Mushroom", 0);
+        for (TileObject object : Arrays.asList(game, wall, decoration, ground))
+        {
+            when(object.getWorldLocation()).thenReturn(new WorldPoint(3650, 3716, 0));
+        }
+        Tile tile = mock(Tile.class);
+        when(tile.getGameObjects()).thenReturn(new GameObject[]{game, outside});
+        when(tile.getWallObject()).thenReturn(wall);
+        when(tile.getDecorativeObject()).thenReturn(decoration);
+        when(tile.getGroundObject()).thenReturn(ground);
+        when(scene.getTiles()).thenReturn(new Tile[][][]{{{tile}}});
+
+        for (String key : Arrays.asList("hullObjectNames", "outlineObjectNames", "clickboxObjectNames", "tileObjectNames"))
+        {
+            configure(key, "MUSHROOM@FOSSIL ISLAND:2");
+            assertEquals(new HashSet<>(Arrays.asList(game, wall, decoration, ground)), plugin.getObjects());
+        }
+        configureClickboxes("Mushroom@Unknown area:2");
+        assertTrue(plugin.getObjects().isEmpty());
+    }
+
+    @Test
+    public void areaColoursOverrideGlobalColoursRegardlessOfRuleOrder()
+    {
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        for (String markers : Arrays.asList(
+                "Bank booth:#0000ff, Bank booth@Lumbridge:#00ff0080, Bank booth@Fossil Island:#ff0000",
+                "Bank booth@Fossil Island:#ff0000, Bank booth@Lumbridge:#00ff0080, Bank booth:#0000ff"))
+        {
+            configureClickboxes(markers);
+            plugin.getObjects().add(object);
+            assertEquals(new Color(0, 255, 0, 128).getRGB(), render().getRGB(15, 15));
+        }
+        configureClickboxes("Bank booth@Fossil Island:#ff0000");
+        plugin.getObjects().add(object);
+        assertEquals(0, render().getRGB(15, 15));
+        configureClickboxes("Bank booth@Unknown area:#00ff00, Bank booth:#0000ff");
+        plugin.getObjects().add(object);
+        assertEquals(Color.BLUE.getRGB(), render().getRGB(15, 15));
+    }
+
+    @Test
+    public void instanceTemplatesDetermineTheAreaInsteadOfTemporarySceneCoordinates()
+    {
+        GameObject object = object(GameObject.class, 123, "Bank booth", 0);
+        WorldView view = mock(WorldView.class);
+        Scene instance = mock(Scene.class);
+        when(view.getScene()).thenReturn(instance);
+        when(view.getId()).thenReturn(42);
+        when(instance.isInstance()).thenReturn(true);
+        when(object.getWorldView()).thenReturn(view);
+        LocalPoint local = LocalPoint.fromScene(10, 20, view);
+        when(object.getLocalLocation()).thenReturn(local);
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        int[][][] chunks = new int[4][13][13];
+        for (int[][] plane : chunks)
+        {
+            for (int[] row : plane)
+            {
+                Arrays.fill(row, -1);
+            }
+        }
+        when(instance.getInstanceTemplateChunks()).thenReturn(chunks);
+        configureClickboxes("Bank booth@Fossil Island:2");
+
+        for (int rotation = 0; rotation < 4; rotation++)
+        {
+            chunks[0][1][2] = (456 << 14) | (464 << 3) | (rotation << 1) | (2 << 24);
+            plugin.getObjects().add(object);
+            assertEquals(config.preset2FillColor().getRGB(), render().getRGB(15, 15));
+        }
+        chunks[0][1][2] = -1;
+        assertEquals(0, render().getRGB(15, 15));
+        when(instance.getInstanceTemplateChunks()).thenReturn(null);
+        assertEquals(0, render().getRGB(15, 15));
+        when(instance.getInstanceTemplateChunks()).thenReturn(new int[0][][]);
+        assertEquals(0, render().getRGB(15, 15));
+
+        configureClickboxes("Bank booth:2");
+        plugin.getObjects().add(object);
+        assertEquals(config.preset2FillColor().getRGB(), render().getRGB(15, 15));
     }
 
     private void configureClickboxes(String names)

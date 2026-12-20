@@ -1,0 +1,436 @@
+# Supported areas
+
+Use a name from this list after `@`, for example `Mushroom@Fossil Island:2`. Area names are case insensitive.
+
+Enable **Include area when marking** under **Misc** to append a recognised area automatically through the Shift-right-click menu. If no area is recognised, a global name rule is created instead.
+
+These names use broad map-region boundaries. A name may cover more than the exact town or landmark shown on the world map. An unrecognised area name does not match any objects.
+
+The list is adapted from [RuneLite's named-area data](https://github.com/runelite/runelite/blob/master/runelite-client/src/main/java/net/runelite/client/plugins/discord/DiscordGameEventType.java). It does not require the Discord plugin to be enabled or a connection to Discord.
+
+- Abandoned Mine
+- Abyssal Area
+- Abyssal Nexus
+- Abyssal Sire
+- Agility Pyramid
+- Ah Za Rhoon
+- Air Altar
+- Al Kharid
+- Al Kharid Mine
+- Alchemical Hydra
+- Ancient Cavern
+- Ancient Vault
+- Ape Atoll
+- Ape Atoll Banana Plantation
+- Ape Atoll Dungeon
+- Arandar
+- Araxxor
+- Arceuus
+- Ardougne
+- Ardougne Rat Pits
+- Ardougne Sewers
+- Asgarnia
+- Asgarnian Ice Caves
+- Avium Savannah
+- Bandit Camp
+- Barbarian Assault
+- Barbarian Outpost
+- Barbarian Village
+- Barrows
+- Battlefield
+- Battlefront
+- Bedabin Camp
+- Blast Furnace
+- Blast Mine
+- Body Altar
+- Brimhaven
+- Brimhaven Agility Arena
+- Brimhaven Dungeon
+- Brine Rat Cavern
+- Burgh de Rott
+- Burthorpe
+- Burthorpe Games Room
+- Cam Torum
+- Canifis
+- Castle Wars
+- Catacombs of Kourend
+- Catherby
+- Cerberus
+- Chambers of Xeric
+- Champions' Challenge
+- Chaos Altar
+- Chaos Druid Tower
+- Chasm of Fire
+- Chasm of Tears
+- Chinchompa Hunting Ground
+- Civitas Illa Fortis
+- Civitas illa Fortis Underground
+- Clan Wars
+- Clock Tower Basement
+- Commander Zilyana
+- Corporeal Beast
+- Corrupted Gauntlet
+- Corsair Cove
+- Corsair Cove Dungeon
+- Cosmic Altar
+- Cosmic Entity's Plane
+- Crabclaw Caves
+- Crabclaw Isle
+- Crafting Guild
+- Crandor
+- Crandor Dungeon
+- Crash Island
+- Crash Site Cavern
+- Crumbling Tower
+- Daeyalt Essence Mine
+- Dagannoth Kings
+- Dark Altar
+- Darkmeyer
+- Death Altar
+- Death Plateau
+- Dense Essence Mine
+- Desert Plateau
+- Digsite
+- Digsite Dungeon
+- Dorgesh-Kaan
+- Dorgesh-Kaan South Dungeon
+- Dorgeshuun Mines
+- Dragontooth Island
+- Draynor
+- Draynor Manor
+- Draynor Sewers
+- Drill Sergeant's Training Camp
+- Duke Sucellus
+- Dungeon of Tolna
+- Dwarven Mines
+- Eagles' Peak
+- Eagles' Peak Dungeon
+- Earth Altar
+- Ectofuntus
+- Edgeville
+- Edgeville Dungeon
+- Elemental Workshop
+- Elven rabbit cave
+- Emir's Arena
+- Enakhra's Temple
+- Enchanted Valley
+- Entrana
+- Etceteria
+- Evil Chicken's Lair
+- Evil Twin Crane Room
+- Exam Centre
+- Experiment Cave
+- Falador
+- Falador Farm
+- Farming Guild
+- Feldip Hills
+- Fenkenstrain's Castle
+- Ferox Enclave Dungeon
+- Fight Arena
+- Fire Altar
+- Fisher Realm
+- Fishing Guild
+- Fishing Platform
+- Fishing Trawler
+- Forthos Dungeon
+- Fortis Colosseum
+- Fortis Colosseum Lobby
+- Fossil Island
+- Freaky Forester's Clearing
+- Fremennik Isles
+- Fremennik Province
+- Fremennik Slayer Dungeon
+- Frogland
+- Galvek Shipwrecks
+- General Graardor
+- Ghorrock Dungeon
+- Giant Mole
+- Giants' Foundry
+- Glarial's Tomb
+- Goblin Cave
+- God Wars Dungeon
+- Gorak's Plane
+- Grand Exchange
+- Grand Tree Tunnels
+- Great Kourend
+- Grotesque Guardians
+- Gu'Tanoth
+- Guardians of the Rift
+- Gwenith
+- H.A.M. Hideout
+- H.A.M. Store room
+- Hallowed Sepulchre
+- Harmony Island
+- Hazelmere's Island
+- Heroes' Guild Mine
+- Hespori
+- Hosidius
+- Hunter Guild
+- Ice Path
+- Iceberg
+- Icyene Graveyard
+- Iorwerth Dungeon
+- Isafdar
+- Island of Stone
+- Isle of Souls
+- Isle of Souls Dungeon
+- Jaltevas Pyramid
+- Jatizso
+- Jatizso Mines
+- Jiggig
+- Jiggig Burial Tomb
+- Jogre Dungeon
+- K'ril Tsutsaroth
+- Kalphite Queen
+- Kandarin
+- Karamja
+- Karamja Dungeon
+- Karuulm Slayer Dungeon
+- Kebos Lowlands
+- Kebos Swamp
+- Keldagrim
+- Keldagrim Rat Pits
+- KGP Headquarters
+- Kharazi Jungle
+- Kharidian Desert
+- Killerwatt Plane
+- Kourend Woodland
+- Kraken
+- Kree'arra
+- Kruk's Dungeon
+- Land's End
+- Lassar Undercity
+- Law Altar
+- Legends' Guild
+- Legends' Guild Dungeon
+- Lighthouse
+- Lithkren
+- Lizardman Caves
+- Lizardman Temple
+- Lletya
+- LMS - Deserted Island
+- LMS - Wild Varrock
+- Lovakengj
+- Lumbridge
+- Lumbridge Swamp
+- Lumbridge Swamp Caves
+- Lunar Isle
+- Lunar Isle Mine
+- Mage Training Arena
+- Maniacal Monkey Hunter Area
+- Marim
+- Max Island
+- McGrubor's Wood
+- Meiyerditch
+- Meiyerditch Laboratories
+- Meiyerditch Mine
+- Menaphos
+- Mime's Stage
+- Mind Altar
+- Miscellania
+- Miscellania Dungeon
+- Misthalin
+- Mogre Camp
+- Molch
+- Molch Island
+- Mor Ul Rek
+- Mort'ton
+- Morytania
+- Mos Le'Harmless
+- Mos Le'Harmless Caves
+- Motherlode Mine
+- Mount Karuulm
+- Mount Quidamortem
+- Mountain Camp
+- Mourner Tunnels
+- Mouse Hole
+- Mr. Mordaut's Classroom
+- Mudskipper Point
+- Mynydd
+- Myreque Hideout
+- Mysterious Old Man's Maze
+- Myths' Guild
+- Myths' Guild Dungeon
+- Nardah
+- Nature Altar
+- Necropolis
+- Neitiznot
+- Nex
+- Nightmare of Ashihama
+- Nightmare Zone
+- Northern Tundras
+- Observatory
+- Observatory Dungeon
+- Odd One Out
+- Ogre Enclave
+- Ortus Farm
+- Osmumten's Burial Chamber
+- Otto's Grotto
+- Ourania Cave
+- Ourania Hunter Area
+- Pest Control
+- Phantom Muspah
+- Pirates' Cove
+- Piscatoris
+- Piscatoris Hunter Area
+- Player Owned House
+- Poison Waste
+- Pollnivneach
+- Port Khazard
+- Port Phasmatys
+- Port Piscarilius
+- Port Sarim
+- Port Sarim Rat Pits
+- Port Tyras
+- Prifddinas
+- Puro-Puro
+- Pyramid Plunder
+- Quarry
+- Quidamortem Cave
+- Ralos' Rise
+- Ranging Guild
+- Rashiliyta's Tomb
+- Ratcatchers Mansion
+- Rellekka
+- Rimmington
+- Rogues' Den
+- Ruins of Camdozaal
+- Ruins of Ullek
+- Ruins of Unkah
+- Rune Essence Mine
+- Salt Mine
+- Sarachnis
+- Saradomin Shrine (Paterdomus)
+- ScapeRune
+- Sea Spirit Dock
+- Seers' Village
+- Shade Catacombs
+- Shadow Dungeon
+- Shayzien
+- Shayzien Crypts
+- Shilo Village
+- Ship Yard
+- Silvarea
+- Sinclair Mansion
+- Sisterhood Sanctuary
+- Skotizo
+- Slayer Tower
+- Slepe
+- Smoke Dungeon
+- Sophanem
+- Sophanem Dungeon
+- Sorceress's Garden
+- Soul Altar
+- Soul Wars
+- Sourhog Cave
+- Stranglewood Temple
+- Stronghold of Security
+- Stronghold Slayer Cave
+- Sunset Coast
+- Tai Bwo Wannai
+- Tarn's Lair
+- Taverley
+- Taverley Dungeon
+- Temple of Ikov
+- Temple of Light
+- Temple of Marimbo
+- Temple Trekking
+- Tempoross
+- The Burrow
+- The Forsaken Tower
+- The Fractured Archive
+- The Gauntlet
+- The Inferno
+- The Leviathan
+- The Royal Titans
+- The Scar
+- The Stranglewood
+- The Warrens
+- The Whisperer
+- Theatre of Blood
+- Thermonuclear smoke devil
+- Tithe Farm
+- Tomb of Bervirius
+- Tombs of Amascut
+- Tower of Life Basement
+- Trahaearn Mine
+- Tree Gnome Stronghold
+- Tree Gnome Village
+- Troll Arena
+- Troll Stronghold
+- Trollheim
+- Trollweiss Mountain
+- Trouble Brewing
+- Tunnel of Chaos
+- Tutorial Island
+- Tzhaar Fight Caves
+- Tzhaar Fight Pits
+- Underground Pass
+- Underwater
+- Uzer
+- Uzer Oasis
+- Vardorvis
+- Varrock
+- Varrock Rat Pits
+- Varrock Sewers
+- Ver Sinhaza
+- Viyeldi Caves
+- Void Knights' Outpost
+- Volcanic Mine
+- Vorkath
+- Warriors' Guild Basement
+- Water Altar
+- Water Ravine
+- Waterbirth Dungeon
+- Waterbirth Island
+- Waterfall Dungeon
+- Weiss
+- Werewolf Agility Course
+- West Ardougne Basement
+- White Wolf Mountain Caves
+- Wintertodt
+- Wintertodt Camp
+- Witchaven
+- Witchhaven Shrine Dungeon
+- Wizards' Tower
+- Wizards' Tower Basement
+- Woodcutting Guild
+- Woodcutting Guild Dungeon
+- Wrath Altar
+- Wyvern Cave
+- Yama
+- Yanille
+- Yanille Agility Dungeon
+- Zalcano
+- Zanaris
+- Zul-Andra
+- Zulrah
+
+<!--
+/*
+ * Copyright (c) 2018, Tomas Slusny <slusnucky@gmail.com>
+ * Copyright (c) 2018, PandahRS <https://github.com/PandahRS>
+ * Copyright (c) 2020, Brooklyn <https://github.com/Broooklyn>
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+-->

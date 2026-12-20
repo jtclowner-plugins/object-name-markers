@@ -84,7 +84,7 @@ class ObjectNameMarkerOverlay extends Overlay
                 continue;
             }
 
-            Set<String> identifiers = plugin.getObjectIdentifiers(object);
+            Set<String> identifiers = plugin.getObjectSelectors(object);
             boolean renderedSomething = false;
 
             ObjectNameMarkerRule rule = ObjectNameMarkerParser.findRule(plugin.getHullMarkers(), identifiers);

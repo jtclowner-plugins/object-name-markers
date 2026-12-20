@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -52,11 +53,11 @@ class ObjectNameMarkerParser
                 }
             }
 
-            String normalizedName = normalizeName(identifier);
+            String normalizedName = normalizeSelector(identifier);
 
             if (!normalizedName.isEmpty())
             {
-                // The last entry wins when the same name or ID is configured more than once.
+                // The last entry wins for a repeated name and area.
                 markers.put(normalizedName, rule);
             }
         }
@@ -80,7 +81,7 @@ class ObjectNameMarkerParser
     static String removeMarker(String input, String identifier)
     {
         String current = input == null ? "" : input;
-        String normalizedIdentifier = normalizeName(identifier);
+        String normalizedIdentifier = normalizeSelector(identifier);
         boolean exists = parseMarkers(current).containsKey(normalizedIdentifier);
 
         if (!exists)
@@ -93,13 +94,12 @@ class ObjectNameMarkerParser
 
     static String setMarkerPreset(String input, String identifier, int preset)
     {
-        return setMarkerPreset(input, identifier, preset, null);
-    }
-
-    static String setMarkerPreset(String input, String identifier, int preset, String objectName)
-    {
         String current = input == null ? "" : input;
-        String normalizedIdentifier = normalizeName(identifier);
+        String normalizedIdentifier = normalizeSelector(identifier);
+        if (normalizedIdentifier.isEmpty())
+        {
+            return current;
+        }
         ObjectNameMarkerRule existingRule = parseMarkers(current).get(normalizedIdentifier);
         if (ObjectNameMarkerRule.preset(preset).equals(existingRule))
         {
@@ -107,10 +107,6 @@ class ObjectNameMarkerParser
         }
 
         String replacement = identifier + ":" + preset;
-        if (existingRule == null && objectName != null && !objectName.trim().isEmpty())
-        {
-            replacement += " #" + objectName.replaceAll("\\R", " ").trim();
-        }
         return replaceMarker(current, normalizedIdentifier, replacement);
     }
 
@@ -169,7 +165,39 @@ class ObjectNameMarkerParser
             return "";
         }
 
-        return name.trim().toLowerCase();
+        return name.trim().toLowerCase(Locale.ROOT);
+    }
+
+    static boolean isObjectName(String name)
+    {
+        String normalized = normalizeName(name);
+        return !normalized.isEmpty() && !"null".equals(normalized)
+                && !PRESET_SUFFIX.matcher(normalized).matches();
+    }
+
+    private static String normalizeSelector(String selector)
+    {
+        if (selector == null)
+        {
+            return "";
+        }
+        String name = selector;
+        String area = null;
+        int separator = selector.lastIndexOf('@');
+        if (separator >= 0)
+        {
+            name = selector.substring(0, separator);
+            area = ObjectNameMarkerAreas.canonicalName(selector.substring(separator + 1));
+            if (area == null)
+            {
+                return "";
+            }
+        }
+        if (!isObjectName(name))
+        {
+            return "";
+        }
+        return normalizeName(name) + (area == null ? "" : "@" + normalizeName(area));
     }
 
     private static Color parseColour(String hex)

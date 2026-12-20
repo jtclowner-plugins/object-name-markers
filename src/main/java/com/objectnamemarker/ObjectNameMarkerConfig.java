@@ -13,7 +13,7 @@ public interface ObjectNameMarkerConfig extends Config
 {
 	@ConfigSection(
 			name = "Highlights",
-			description = "Choose objects to highlight by name or ID.",
+			description = "Choose object names to highlight, optionally restricted to a named area.",
 			position = 1,
 			closedByDefault = false
 	)
@@ -38,7 +38,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "hullObjectNames",
 			name = "Object hull highlight",
-			description = "Highlight object hulls by name or ID.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
+			description = "Highlight object hulls by name.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Optionally append @Area, e.g. Mushroom@Fossil Island:2.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 3,
 			section = HIGHLIGHTS_SECTION
 	)
@@ -50,7 +50,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "outlineObjectNames",
 			name = "Object outline highlight",
-			description = "Draw model outlines around objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border; outlines use the border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
+			description = "Draw model outlines around objects matching these names.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Optionally append @Area, e.g. Mushroom@Fossil Island:2.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border; outlines use the border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 0,
 			section = HIGHLIGHTS_SECTION
 	)
@@ -62,7 +62,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "clickboxObjectNames",
 			name = "Object clickbox highlight",
-			description = "Highlight the clickable areas of objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
+			description = "Highlight the clickable areas of objects matching these names.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Optionally append @Area, e.g. Mushroom@Fossil Island:2.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 2,
 			section = HIGHLIGHTS_SECTION
 	)
@@ -74,7 +74,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "tileObjectNames",
 			name = "Object tile highlight",
-			description = "Highlight tiles occupied by objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
+			description = "Highlight tiles occupied by objects matching these names.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Optionally append @Area, e.g. Mushroom@Fossil Island:2.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 1,
 			section = HIGHLIGHTS_SECTION
 	)
@@ -227,12 +227,24 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "shiftRightClickMenuOptions",
 			name = "Shift right click menu options",
-			description = "Show marking options when Shift-right-clicking an object.<br>Marked objects offer only Unmark object, which removes matching name and ID rules from all highlight lists.",
+			description = "Show marking options when Shift-right-clicking an object.<br>Marked objects offer only Unmark object, which removes applicable name rules from all highlight lists.",
 			position = 4,
 			section = MISC_SECTION
 	)
 	default boolean shiftRightClickMenuOptions()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+			keyName = "includeAreaWhenMarking",
+			name = "Include area when marking",
+			description = "Append the clicked object's named area to new marks made through the Shift-right-click menu.<br>If no area is recognised, create a global name rule.",
+			position = 5,
+			section = MISC_SECTION
+	)
+	default boolean includeAreaWhenMarking()
+	{
+		return false;
 	}
 }

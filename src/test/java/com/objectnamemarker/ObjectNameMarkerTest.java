@@ -9,6 +9,7 @@ import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import net.runelite.api.Constants;
 import net.runelite.api.Client;
 import net.runelite.api.DecorativeObject;
@@ -370,6 +371,42 @@ public class ObjectNameMarkerTest
     }
 
     @Test
+    public void inlineColoursRenderWithTheirOwnOpacityForHullsAndClickboxes()
+    {
+        GameObject object = object(GameObject.class, 123, "Tree", 0);
+        when(object.getConvexHull()).thenReturn(new Rectangle(10, 10, 30, 30));
+        when(object.getClickbox()).thenReturn(new Rectangle(10, 10, 30, 30));
+        when(config.preset1FillColor()).thenReturn(new Color(1, 2, 3, 17));
+        when(config.preset1BorderColor()).thenReturn(new Color(4, 5, 6, 23));
+        Map<String, ObjectNameMarkerStyle> cases = Map.of(
+                "123:#ff00ff", new ObjectNameMarkerStyle(Color.MAGENTA, Color.MAGENTA),
+                "123:#ff00ff40/#00ff00", new ObjectNameMarkerStyle(new Color(255, 0, 255, 64), Color.GREEN),
+                "123:#00000000/#0000ff80", new ObjectNameMarkerStyle(new Color(0, 0, 0, 0), new Color(0, 0, 255, 128)));
+
+        for (String key : Arrays.asList("hullObjectNames", "clickboxObjectNames"))
+        {
+            for (Map.Entry<String, ObjectNameMarkerStyle> entry : cases.entrySet())
+            {
+                configure(key, entry.getKey());
+                plugin.getObjects().add(object);
+                BufferedImage image = render();
+                assertEquals(entry.getValue().getFillColor().getRGB(), image.getRGB(15, 15));
+                assertEquals(entry.getValue().getBorderColor().getRGB(), image.getRGB(8, 15));
+            }
+        }
+    }
+
+    @Test
+    public void inlineOutlinesUseTheirBorderColourAndAlpha()
+    {
+        GameObject object = object(GameObject.class, 123, "Tree", 0);
+        configure("outlineObjectNames", "Tree:#ff00ff33/#00ff0080 #Tree");
+        plugin.getObjects().add(object);
+        render();
+        verify(modelOutlineRenderer).drawOutline(object, 2, new Color(0, 255, 0, 128), 0);
+    }
+
+    @Test
     public void unavailableAndUnsuffixedEntriesUsePresetOne()
     {
         GameObject object = object(GameObject.class, 123, "Bank booth", 0);
@@ -420,7 +457,7 @@ public class ObjectNameMarkerTest
     }
 
     @Test
-    public void tilesUsePresetOneForUnsuffixedEntriesOrTheirExplicitPreset()
+    public void tilesUsePresetsOrInlineColoursWithExplicitOpacity()
     {
         WorldView worldView = mock(WorldView.class);
         when(worldView.getId()).thenReturn(WorldView.TOPLEVEL);
@@ -450,12 +487,16 @@ public class ObjectNameMarkerTest
         int centerX = (int) bounds.getCenterX();
         int centerY = (int) bounds.getCenterY();
 
-        for (String marker : Arrays.asList("123", "123:2"))
+        Map<String, ObjectNameMarkerStyle> cases = Map.of(
+                "123", new ObjectNameMarkerStyle(DEFAULT_FILL_COLOR, DEFAULT_BORDER_COLOR),
+                "123:2", new ObjectNameMarkerStyle(config.preset2FillColor(), config.preset2BorderColor()),
+                "123:#ff00ff32/#0000ff80", new ObjectNameMarkerStyle(new Color(255, 0, 255, 50), new Color(0, 0, 255, 128)),
+                "123:#00ff00", new ObjectNameMarkerStyle(Color.GREEN, Color.GREEN));
+        for (Map.Entry<String, ObjectNameMarkerStyle> entry : cases.entrySet())
         {
-            boolean usesPreset = marker.contains(":");
-            Color fillColor = usesPreset ? config.preset2FillColor() : DEFAULT_FILL_COLOR;
-            Color borderColor = usesPreset ? config.preset2BorderColor() : DEFAULT_BORDER_COLOR;
-            configure("tileObjectNames", marker);
+            Color fillColor = entry.getValue().getFillColor();
+            Color borderColor = entry.getValue().getBorderColor();
+            configure("tileObjectNames", entry.getKey());
             plugin.getObjects().add(object);
             BufferedImage image = render();
             assertEquals(fillColor.getRGB(), image.getRGB(centerX, centerY));

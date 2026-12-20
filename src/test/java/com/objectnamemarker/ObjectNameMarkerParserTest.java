@@ -1,5 +1,6 @@
 package com.objectnamemarker;
 
+import java.awt.Color;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -8,6 +9,8 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static com.objectnamemarker.ObjectNameMarkerRule.preset;
+import static com.objectnamemarker.ObjectNameMarkerRule.colours;
 
 public class ObjectNameMarkerParserTest
 {
@@ -15,7 +18,7 @@ public class ObjectNameMarkerParserTest
     public void acceptsNamesAndIdsTogetherWithCommentsAndLineBreaks()
     {
         assertEquals(
-                Map.of("bank booth", 1, "123", 1, "456", 1),
+                Map.of("bank booth", preset(1), "123", preset(1), "456", preset(1)),
                 ObjectNameMarkerParser.parseMarkers(" BANK BOOTH, 123\n456 # comment\n123,, ")
         );
     }
@@ -24,7 +27,7 @@ public class ObjectNameMarkerParserTest
     public void parsesPresetSuffixesForNamesAndIds()
     {
         assertEquals(
-                Map.of("bank booth", 3, "123", 2, "456", 1),
+                Map.of("bank booth", preset(3), "123", preset(2), "456", preset(1)),
                 ObjectNameMarkerParser.parseMarkers("Bank booth:3, 123 : 2\n456 # comment")
         );
     }
@@ -33,7 +36,7 @@ public class ObjectNameMarkerParserTest
     public void numericSuffixesNowSelectPresetsInsteadOfTileExpansion()
     {
         assertEquals(
-                Map.of("bank booth", 2),
+                Map.of("bank booth", preset(2)),
                 ObjectNameMarkerParser.parseMarkers("Bank booth:1, Bank booth:2")
         );
     }
@@ -42,7 +45,7 @@ public class ObjectNameMarkerParserTest
     public void invalidNumericPresetSuffixesFallBackToOne()
     {
         assertEquals(
-                Map.of("bank booth", 1, "tree", 1, "123", 1),
+                Map.of("bank booth", preset(1), "tree", preset(1), "123", preset(1)),
                 ObjectNameMarkerParser.parseMarkers("Bank booth:0, Tree:-1, 123:999999999999999999999")
         );
     }
@@ -51,7 +54,7 @@ public class ObjectNameMarkerParserTest
     public void preservesColonsThatArePartOfAnObjectName()
     {
         assertEquals(
-                Map.of("bank booth:custom", 1, "bank:booth", 2),
+                Map.of("bank booth:custom", preset(1), "bank:booth", preset(2)),
                 ObjectNameMarkerParser.parseMarkers("Bank booth:custom, Bank:booth:2")
         );
     }
@@ -59,8 +62,8 @@ public class ObjectNameMarkerParserTest
     @Test
     public void theLastDuplicateRuleWinsEvenWhenEarlierTextRepeats()
     {
-        assertEquals(Map.of("tree", 1), ObjectNameMarkerParser.parseMarkers("Tree:1, Tree:2, Tree:1"));
-        assertEquals(Map.of("tree", 1), ObjectNameMarkerParser.parseMarkers("Tree:1, Tree"));
+        assertEquals(Map.of("tree", preset(1)), ObjectNameMarkerParser.parseMarkers("Tree:1, Tree:2, Tree:1"));
+        assertEquals(Map.of("tree", preset(1)), ObjectNameMarkerParser.parseMarkers("Tree:1, Tree"));
     }
 
     @Test
@@ -74,12 +77,12 @@ public class ObjectNameMarkerParserTest
     public void specificIdsTakePrecedenceOverSharedObjectNames()
     {
         assertEquals(
-                Integer.valueOf(2),
-                ObjectNameMarkerParser.findPreset(
+                preset(2),
+                ObjectNameMarkerParser.findRule(
                         ObjectNameMarkerParser.parseMarkers("Tree:1, 123:2"),
                         new LinkedHashSet<>(Arrays.asList("123", "tree")))
         );
-        assertNull(ObjectNameMarkerParser.findPreset(Map.of("tree", 1), Collections.singleton("door")));
+        assertNull(ObjectNameMarkerParser.findRule(Map.of("tree", preset(1)), Collections.singleton("door")));
     }
 
     @Test
@@ -125,5 +128,70 @@ public class ObjectNameMarkerParserTest
                 ObjectNameMarkerParser.setMarkerPreset("Bank booth:1 # keep", "1234", 2, "Tree"));
         assertEquals("1234:2, Door:1 # custom note",
                 ObjectNameMarkerParser.setMarkerPreset("1234:1, Door:1 # custom note", "1234", 2, "Tree"));
+    }
+
+    @Test
+    public void parsesOpaqueHexColoursAlongsidePresetsAndComments()
+    {
+        assertEquals(Map.of(
+                "1234", colours(Color.MAGENTA, Color.MAGENTA),
+                "tree", colours(Color.RED, Color.BLUE),
+                "door", preset(2)),
+                ObjectNameMarkerParser.parseMarkers("1234:#ff00ff, Tree : #FF0000 / #0000FF, Door:2 # notes"));
+    }
+
+    @Test
+    public void eightDigitColoursUseTrailingAlphaIncludingTransparentAndOpaque()
+    {
+        assertEquals(Map.of(
+                "1234", colours(new Color(255, 0, 255, 128), new Color(255, 0, 255, 128)),
+                "tree", colours(new Color(0, 255, 0, 0), new Color(0, 0, 255, 255)),
+                "door", colours(new Color(0, 0, 0, 0), Color.WHITE)),
+                ObjectNameMarkerParser.parseMarkers("1234:#ff00ff80 #Tree\nTree:#00ff0000/#0000ffff, Door:#00000000/#ffffff"));
+    }
+
+    @Test
+    public void commentsCanContainHexLookingTextWithoutCreatingMarkers()
+    {
+        assertEquals(Map.of("tree", colours(Color.RED, Color.RED)),
+                ObjectNameMarkerParser.parseMarkers("# Door:#0000ff\nTree:#ff0000 # #00ff00, Door:2\n#1234:#ff00ff"));
+        assertEquals(Map.of("tree", preset(1)), ObjectNameMarkerParser.parseMarkers("Tree #abcdef, Door:#ff00ff"));
+    }
+
+    @Test
+    public void malformedHexColoursDoNotMatchTheIntendedObject()
+    {
+        for (String hex : Arrays.asList("#fff", "#12345", "#1234567", "#123456789", "#gg0000", "#ff0000/#bad"))
+        {
+            assertNull(hex, ObjectNameMarkerParser.parseMarkers("Tree:" + hex).get("tree"));
+        }
+    }
+
+    @Test
+    public void duplicateRulesAndIdPrecedenceWorkAcrossHexColoursAndPresets()
+    {
+        assertEquals(Map.of("tree", preset(2)), ObjectNameMarkerParser.parseMarkers("Tree:#ff00ff, Tree:2"));
+        assertEquals(Map.of("tree", colours(Color.BLUE, Color.BLUE)),
+                ObjectNameMarkerParser.parseMarkers("Tree:2, Tree:#0000ff"));
+        assertEquals(colours(Color.MAGENTA, Color.MAGENTA), ObjectNameMarkerParser.findRule(
+                ObjectNameMarkerParser.parseMarkers("Tree:2, 1234:#ff00ff"),
+                new LinkedHashSet<>(Arrays.asList("1234", "tree"))));
+    }
+
+    @Test
+    public void removingHexRulesPreservesOtherColoursAndRealComments()
+    {
+        assertEquals("Door:#00ff0033/#0000ff, Bank booth:2 #Tree",
+                ObjectNameMarkerParser.removeMarker("1234:#ff00ff80, Door:#00ff0033/#0000ff, Bank booth:2 #Tree", "1234"));
+        assertEquals("#Tree", ObjectNameMarkerParser.removeMarker("1234:#ff00ff80/#00ff00 #Tree", "1234"));
+    }
+
+    @Test
+    public void assigningAPresetReplacesHexWithoutLosingCommentsOrOtherRules()
+    {
+        assertEquals("1234:1, Door:#00ff0050 #Tree",
+                ObjectNameMarkerParser.setMarkerPreset("1234:#ff00ff80/#00ff00, Door:#00ff0050 #Tree", "1234", 1, "Tree"));
+        assertEquals("Door:#00ff0050 # notes\n1234:3 #Tree",
+                ObjectNameMarkerParser.setMarkerPreset("Door:#00ff0050 # notes", "1234", 3, "Tree"));
     }
 }

@@ -1,37 +1,54 @@
 package com.objectnamemarker;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 class ObjectNameMarkerParser
 {
     private static final Pattern PRESET_SUFFIX = Pattern.compile("[+-]?\\d+");
+    private static final String HEX_COLOUR = "#([0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)";
+    private static final String COLOUR_PAIR = HEX_COLOUR + "(?:\\s*/\\s*" + HEX_COLOUR + ")?";
+    private static final Pattern COLOUR_SUFFIX = Pattern.compile(COLOUR_PAIR);
+    private static final Pattern INLINE_COLOURS = Pattern.compile(":\\s*" + COLOUR_PAIR + "(?=\\s*(?:,|#|$))");
 
-    static Map<String, Integer> parseMarkers(String input)
+    static Map<String, ObjectNameMarkerRule> parseMarkers(String input)
     {
-        Map<String, Integer> markers = new LinkedHashMap<>();
+        Map<String, ObjectNameMarkerRule> markers = new LinkedHashMap<>();
 
         for (String token : tokens(input))
         {
             String identifier = token;
-            int preset = 1; // Entries without a suffix use preset 1.
+            ObjectNameMarkerRule rule = ObjectNameMarkerRule.preset(1);
             int separator = token.lastIndexOf(":");
 
-            if (separator >= 0
-                    && PRESET_SUFFIX.matcher(token.substring(separator + 1).trim()).matches())
+            if (separator >= 0)
             {
-                identifier = token.substring(0, separator);
-                try
+                String suffix = token.substring(separator + 1).trim();
+                Matcher colours = COLOUR_SUFFIX.matcher(suffix);
+                if (colours.matches())
                 {
-                    preset = Math.max(1, Integer.parseInt(token.substring(separator + 1).trim()));
+                    identifier = token.substring(0, separator);
+                    Color fill = parseColour(colours.group(1));
+                    Color border = colours.group(2) == null ? fill : parseColour(colours.group(2));
+                    rule = ObjectNameMarkerRule.colours(fill, border);
                 }
-                catch (NumberFormatException ignored)
+                else if (PRESET_SUFFIX.matcher(suffix).matches())
                 {
-                    preset = 1;
+                    identifier = token.substring(0, separator);
+                    try
+                    {
+                        rule = ObjectNameMarkerRule.preset(Math.max(1, Integer.parseInt(suffix)));
+                    }
+                    catch (NumberFormatException ignored)
+                    {
+                        // Invalid preset numbers use preset 1.
+                    }
                 }
             }
 
@@ -40,21 +57,21 @@ class ObjectNameMarkerParser
             if (!normalizedName.isEmpty())
             {
                 // The last entry wins when the same name or ID is configured more than once.
-                markers.put(normalizedName, preset);
+                markers.put(normalizedName, rule);
             }
         }
 
         return markers;
     }
 
-    static Integer findPreset(Map<String, Integer> markers, Set<String> identifiers)
+    static ObjectNameMarkerRule findRule(Map<String, ObjectNameMarkerRule> markers, Set<String> identifiers)
     {
         for (String identifier : identifiers)
         {
-            Integer preset = markers.get(identifier);
-            if (preset != null)
+            ObjectNameMarkerRule rule = markers.get(identifier);
+            if (rule != null)
             {
-                return preset;
+                return rule;
             }
         }
         return null;
@@ -83,14 +100,14 @@ class ObjectNameMarkerParser
     {
         String current = input == null ? "" : input;
         String normalizedIdentifier = normalizeName(identifier);
-        Integer existingPreset = parseMarkers(current).get(normalizedIdentifier);
-        if (existingPreset != null && existingPreset == preset)
+        ObjectNameMarkerRule existingRule = parseMarkers(current).get(normalizedIdentifier);
+        if (ObjectNameMarkerRule.preset(preset).equals(existingRule))
         {
             return current;
         }
 
         String replacement = identifier + ":" + preset;
-        if (existingPreset == null && objectName != null && !objectName.trim().isEmpty())
+        if (existingRule == null && objectName != null && !objectName.trim().isEmpty())
         {
             replacement += " #" + objectName.replaceAll("\\R", " ").trim();
         }
@@ -103,7 +120,7 @@ class ObjectNameMarkerParser
         boolean replaced = false;
         for (String line : current.split("\\R", -1))
         {
-            int commentIndex = line.indexOf("#");
+            int commentIndex = commentStart(line);
             String body = commentIndex >= 0 ? line.substring(0, commentIndex) : line;
             String comment = commentIndex >= 0 ? line.substring(commentIndex) : "";
             List<String> remaining = new ArrayList<>();
@@ -155,6 +172,34 @@ class ObjectNameMarkerParser
         return name.trim().toLowerCase();
     }
 
+    private static Color parseColour(String hex)
+    {
+        long value = Long.parseLong(hex, 16);
+        if (hex.length() == 6)
+        {
+            return new Color((int) value);
+        }
+        // Eight digits use RRGGBBAA, with opacity in the final byte.
+        return new Color((int) ((value >>> 8) | ((value & 0xff) << 24)), true);
+    }
+
+    private static int commentStart(String line)
+    {
+        Matcher colours = INLINE_COLOURS.matcher(line);
+        int offset = 0;
+        while (colours.find())
+        {
+            int hash = line.indexOf('#', offset);
+            if (hash >= 0 && hash < colours.start())
+            {
+                return hash;
+            }
+            // Skip colour literals, but still recognise a following # comment.
+            offset = colours.end();
+        }
+        return line.indexOf('#', offset);
+    }
+
     private static List<String> tokens(String input)
     {
         List<String> tokens = new ArrayList<>();
@@ -168,7 +213,7 @@ class ObjectNameMarkerParser
         {
             String line = rawLine.trim();
 
-            int commentIndex = line.indexOf("#");
+            int commentIndex = commentStart(line);
             if (commentIndex >= 0)
             {
                 line = line.substring(0, commentIndex).trim();

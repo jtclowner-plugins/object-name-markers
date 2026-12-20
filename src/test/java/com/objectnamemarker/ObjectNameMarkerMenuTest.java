@@ -303,6 +303,34 @@ public class ObjectNameMarkerMenuTest
     }
 
     @Test
+    public void inlineColourMarksOfferOnlyUnmarkAndKeepOtherColoursAndComments()
+    {
+        when(config.hullObjectNames()).thenReturn("Tree:#ff00ff80, Bank booth:#00ff0033/#ffffff # notes");
+        when(config.outlineObjectNames()).thenReturn("1234:#0000ff #Tree");
+        when(config.clickboxObjectNames()).thenReturn("TREE:#ff000000/#ffffff50 # keep comment");
+        when(config.tileObjectNames()).thenReturn("1234:#ffff00ff, Flowers:2");
+        open(examine(1234, -1));
+
+        assertEquals(1, rootMenu.getMenuEntries().length);
+        assertNull(option(rootMenu, "Unmark object").getSubMenu());
+        click(option(rootMenu, "Unmark object"));
+        verify(configManager).setConfiguration("objectnamemarker", "hullObjectNames", "Bank booth:#00ff0033/#ffffff # notes");
+        verify(configManager).setConfiguration("objectnamemarker", "outlineObjectNames", "#Tree");
+        verify(configManager).setConfiguration("objectnamemarker", "clickboxObjectNames", "# keep comment");
+        verify(configManager).setConfiguration("objectnamemarker", "tileObjectNames", "Flowers:2");
+    }
+
+    @Test
+    public void markingCanReplaceANewInlineColourRuleWithoutDamagingAdjacentColours()
+    {
+        open(examine(1234, -1));
+        Menu styles = option(rootMenu, "Mark object by ID").getSubMenu();
+        when(config.clickboxObjectNames()).thenReturn("1234:#ff00ff80, Door:#00ff0033 # custom note");
+        click(option(styles, "Mark clickbox"));
+        verify(configManager).setConfiguration("objectnamemarker", "clickboxObjectNames", "1234:1, Door:#00ff0033 # custom note");
+    }
+
+    @Test
     public void unmarkLeavesOtherPluginsMenuEntriesUntouched()
     {
         MenuEntry builtin = rootMenu.createMenuEntry(-1).setOption("Mark object").setTarget("<col=ffff>Tree");

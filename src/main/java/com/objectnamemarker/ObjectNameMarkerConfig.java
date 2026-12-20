@@ -38,7 +38,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "hullObjectNames",
 			name = "Object hull highlight",
-			description = "Highlight object hulls by name or ID.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			description = "Highlight object hulls by name or ID.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 3,
 			section = HIGHLIGHTS_SECTION
 	)
@@ -50,7 +50,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "outlineObjectNames",
 			name = "Object outline highlight",
-			description = "Draw model outlines around objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			description = "Draw model outlines around objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border; outlines use the border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 0,
 			section = HIGHLIGHTS_SECTION
 	)
@@ -62,7 +62,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "clickboxObjectNames",
 			name = "Object clickbox highlight",
-			description = "Highlight the clickable areas of objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			description = "Highlight the clickable areas of objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 2,
 			section = HIGHLIGHTS_SECTION
 	)
@@ -74,7 +74,7 @@ public interface ObjectNameMarkerConfig extends Config
 	@ConfigItem(
 			keyName = "tileObjectNames",
 			name = "Object tile highlight",
-			description = "Highlight tiles occupied by objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment.<br>Append :1, :2, or :3 for a colour preset, e.g. Tree:1, 1234:2.",
+			description = "Highlight tiles occupied by objects matching these names or IDs.<br>Separate entries with commas or new lines; # starts a comment outside a colour suffix.<br>Append :1, :2, or :3 for a preset, or :#RRGGBB[AA] for a colour.<br>Separate two hex colours with / for fill/border. AA is optional opacity: 00 transparent, FF opaque; omitted means opaque.",
 			position = 1,
 			section = HIGHLIGHTS_SECTION
 	)

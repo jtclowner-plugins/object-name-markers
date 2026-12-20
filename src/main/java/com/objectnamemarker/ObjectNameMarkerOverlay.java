@@ -87,31 +87,31 @@ class ObjectNameMarkerOverlay extends Overlay
             Set<String> identifiers = plugin.getObjectIdentifiers(object);
             boolean renderedSomething = false;
 
-            Integer preset = ObjectNameMarkerParser.findPreset(plugin.getHullMarkers(), identifiers);
-            if (preset != null)
+            ObjectNameMarkerRule rule = ObjectNameMarkerParser.findRule(plugin.getHullMarkers(), identifiers);
+            if (rule != null)
             {
-                renderHull(graphics, object, stroke, getStyle(preset));
+                renderHull(graphics, object, stroke, getStyle(rule));
                 renderedSomething = true;
             }
 
-            preset = ObjectNameMarkerParser.findPreset(plugin.getOutlineMarkers(), identifiers);
-            if (preset != null)
+            rule = ObjectNameMarkerParser.findRule(plugin.getOutlineMarkers(), identifiers);
+            if (rule != null)
             {
-                renderModelOutline(object, getStyle(preset).getBorderColor());
+                renderModelOutline(object, getStyle(rule).getBorderColor());
                 renderedSomething = true;
             }
 
-            preset = ObjectNameMarkerParser.findPreset(plugin.getTileMarkers(), identifiers);
-            if (preset != null)
+            rule = ObjectNameMarkerParser.findRule(plugin.getTileMarkers(), identifiers);
+            if (rule != null)
             {
-                renderTiles(graphics, object, stroke, getStyle(preset));
+                renderTiles(graphics, object, stroke, getStyle(rule));
                 renderedSomething = true;
             }
 
-            preset = ObjectNameMarkerParser.findPreset(plugin.getClickboxMarkers(), identifiers);
-            if (preset != null)
+            rule = ObjectNameMarkerParser.findRule(plugin.getClickboxMarkers(), identifiers);
+            if (rule != null)
             {
-                renderClickbox(graphics, object, stroke, getStyle(preset));
+                renderClickbox(graphics, object, stroke, getStyle(rule));
                 renderedSomething = true;
             }
 
@@ -124,9 +124,9 @@ class ObjectNameMarkerOverlay extends Overlay
         return null;
     }
 
-    private ObjectNameMarkerStyle getStyle(int preset)
+    private ObjectNameMarkerStyle getStyle(ObjectNameMarkerRule rule)
     {
-        return ObjectNameMarkerStyle.fromPreset(config, preset);
+        return ObjectNameMarkerStyle.fromRule(config, rule);
     }
 
     private void renderModelOutline(TileObject object, Color outlineColor)

@@ -6,6 +6,7 @@ Object Name Marker allows objects to be highlighted by name or ID, without first
 - Object hull, outline, and clickbox highlights
 - Tile highlights for tiles occupied by objects
 - Three fill/border colour presets with a remembered menu marking choice
+- Inline hex colours with optional opacity and separate fill/border values
 - Shift-right-click marking menus for object names and IDs
 
 All four highlight lists accept names and numeric object IDs together, separated by commas or new lines, with `#` comments. For example: `Bank booth, 12345`. Names are case insensitive. IDs can match the base object or its current transformed variant, including objects without a name.
@@ -24,6 +25,17 @@ Door
 ```
 
 Here, `Door` uses preset 1. An unavailable numeric suffix, such as `:4`, also uses preset 1. Numeric suffixes select colours rather than changing tile size. If both a name and an ID match an object, the ID's style wins; for repeated entries with the same name or ID, the last entry wins.
+
+You can also append a hex colour directly to a name or ID. A single colour sets both fill and border; a pair separated by `/` sets **fill first, border second**. Model outlines use the border colour.
+
+```text
+1234:#ff00ff                 # opaque magenta fill and border
+Tree:#ff00ff80               # magenta fill and border at roughly 50% opacity
+Door:#ff00ff40/#00ff00        # translucent magenta fill, opaque green border
+Bank booth:#00000000/#ffffff80 # transparent fill, white border at roughly 50% opacity
+```
+
+Use **#RRGGBB** for fully opaque colours, or **#RRGGBBAA** to set opacity explicitly. The final `AA` byte ranges from `00` (transparent) to `FF` (opaque). Six-digit colours are always opaque and do not inherit a preset's opacity. Each half of a fill/border pair can use either format. Presets and direct colours can be mixed in the same list, and trailing `#` comments still work after a colour suffix.
 
 Use **Object clickbox highlight** to highlight the clickable areas of matching objects. **Border width** applies to hull, clickbox, and tile borders, including presets.
 

@@ -9,6 +9,15 @@ class ObjectNameMarkerStyle
     Color fillColor;
     Color borderColor;
 
+    static ObjectNameMarkerStyle fromRule(ObjectNameMarkerConfig config, ObjectNameMarkerRule rule)
+    {
+        if (rule.getFillColor() != null)
+        {
+            return new ObjectNameMarkerStyle(rule.getFillColor(), rule.getBorderColor());
+        }
+        return fromPreset(config, rule.getPreset());
+    }
+
     static ObjectNameMarkerStyle fromPreset(ObjectNameMarkerConfig config, int preset)
     {
         switch (preset)

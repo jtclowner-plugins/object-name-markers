@@ -73,10 +73,10 @@ public class ObjectNameMarkerPlugin extends Plugin
 
 	private final Set<TileObject> objects = new HashSet<>();
 
-	private Map<String, Integer> hullMarkers = new LinkedHashMap<>();
-	private Map<String, Integer> outlineMarkers = new LinkedHashMap<>();
-	private Map<String, Integer> clickboxMarkers = new LinkedHashMap<>();
-	private Map<String, Integer> tileMarkers = new LinkedHashMap<>();
+	private Map<String, ObjectNameMarkerRule> hullMarkers = new LinkedHashMap<>();
+	private Map<String, ObjectNameMarkerRule> outlineMarkers = new LinkedHashMap<>();
+	private Map<String, ObjectNameMarkerRule> clickboxMarkers = new LinkedHashMap<>();
+	private Map<String, ObjectNameMarkerRule> tileMarkers = new LinkedHashMap<>();
 
 	@Provides
 	ObjectNameMarkerConfig provideConfig(ConfigManager configManager)
@@ -108,22 +108,22 @@ public class ObjectNameMarkerPlugin extends Plugin
 		return objects;
 	}
 
-	Map<String, Integer> getHullMarkers()
+	Map<String, ObjectNameMarkerRule> getHullMarkers()
 	{
 		return hullMarkers;
 	}
 
-	Map<String, Integer> getOutlineMarkers()
+	Map<String, ObjectNameMarkerRule> getOutlineMarkers()
 	{
 		return outlineMarkers;
 	}
 
-	Map<String, Integer> getTileMarkers()
+	Map<String, ObjectNameMarkerRule> getTileMarkers()
 	{
 		return tileMarkers;
 	}
 
-	Map<String, Integer> getClickboxMarkers()
+	Map<String, ObjectNameMarkerRule> getClickboxMarkers()
 	{
 		return clickboxMarkers;
 	}
@@ -291,10 +291,10 @@ public class ObjectNameMarkerPlugin extends Plugin
 
 	private boolean hasMatchingMarkers(Set<String> identifiers)
 	{
-		return ObjectNameMarkerParser.findPreset(ObjectNameMarkerParser.parseMarkers(config.hullObjectNames()), identifiers) != null
-				|| ObjectNameMarkerParser.findPreset(ObjectNameMarkerParser.parseMarkers(config.outlineObjectNames()), identifiers) != null
-				|| ObjectNameMarkerParser.findPreset(ObjectNameMarkerParser.parseMarkers(config.clickboxObjectNames()), identifiers) != null
-				|| ObjectNameMarkerParser.findPreset(ObjectNameMarkerParser.parseMarkers(config.tileObjectNames()), identifiers) != null;
+		return ObjectNameMarkerParser.findRule(ObjectNameMarkerParser.parseMarkers(config.hullObjectNames()), identifiers) != null
+				|| ObjectNameMarkerParser.findRule(ObjectNameMarkerParser.parseMarkers(config.outlineObjectNames()), identifiers) != null
+				|| ObjectNameMarkerParser.findRule(ObjectNameMarkerParser.parseMarkers(config.clickboxObjectNames()), identifiers) != null
+				|| ObjectNameMarkerParser.findRule(ObjectNameMarkerParser.parseMarkers(config.tileObjectNames()), identifiers) != null;
 	}
 
 	private void unmarkObject(Set<String> identifiers)
